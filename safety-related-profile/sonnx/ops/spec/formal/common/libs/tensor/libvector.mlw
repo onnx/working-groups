@@ -160,19 +160,15 @@ module CIndex
         let ref p = 0 in
         for i = 0 to n - 1 do
           (*proof*)
-          (* The first i coordinates are valid, and p is their offset. *)
           invariant { valid (ivector ks i) (ivector ds i) }
           invariant { p = offset (ivector ks i) (ivector ds i) }
           (*qed*)
           let d = ds[i] in
           let k = ks[i] in
-          (* Check that the coordinate is in range. *)
           if 0 <= k && k < d then
             begin
               (*proof*)
-              (* Horner step: this is the lemma offset_push. *)
               assert { p * d + k = offset (ivector ks (i+1)) (ivector ds (i+1)) } ;
-              (* Ghost code: prove that p * d + k does not overflow. *)
               ghost
                 begin
                   ensures { Int32.in_bounds (p * d) }
@@ -183,11 +179,13 @@ module CIndex
                   let ghost dn = pure { sdim ds 0 n } in
                   sdim_split ds 0 (Int32.to_int i) (Int32.to_int n) ;
                   mult_bound (dl * di) dr dn ;
+                  assert { p <= dl - 1 } ;
+                  assert { p * d <= (dl - 1) * d } ;
+                  assert { (dl - 1) * d + k < dl * di } ;
                 end ;
               (*qed*)
               p <- p * d + k ;
             end
-          (* Out of range: stop and return -1. *)
           else return (-1)
         done ; p
       end
