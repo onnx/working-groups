@@ -2,1091 +2,1133 @@
 <!DOCTYPE why3session PUBLIC "-//Why3//proof session v5//EN"
 "https://www.why3.org/why3session.dtd">
 <why3session shape_version="6">
-<prover id="0" name="CVC4" version="1.8" timelimit="30" steplimit="0" memlimit="4000"/>
-<prover id="2" name="CVC5" version="1.2.1" timelimit="1" steplimit="0" memlimit="1000"/>
-<prover id="3" name="Z3" version="4.13.4" timelimit="1" steplimit="0" memlimit="1000"/>
-<prover id="4" name="Z3" version="4.13.3" timelimit="1" steplimit="0" memlimit="1000"/>
-<prover id="5" name="Alt-Ergo" version="2.4.3" timelimit="1" steplimit="0" memlimit="1000"/>
+<prover id="0" name="Alt-Ergo" version="2.5.4" timelimit="0.022251" memlimit="1000"/>
+<prover id="1" name="CVC5" version="1.2.1" timelimit="0.105231" memlimit="1000"/>
+<prover id="2" name="Z3" version="4.13.4" timelimit="0.141746" memlimit="1000"/>
 <file format="whyml" proved="true">
 <path name=".."/><path name="maxpool.mlw"/>
+<theory name="ExtendedMax" proved="true">
+ <goal name="max_extended_real_comm&#39;vc" expl="VC for max_extended_real_comm" proved="true">
+ <proof prover="0" timelimit="0.024793"><result status="valid" time="0.024793" steps="0"/></proof>
+ </goal>
+ <goal name="max_extended_real_swap&#39;vc" expl="VC for max_extended_real_swap" proved="true">
+ <proof prover="2" timelimit="0.00395"><result status="valid" time="0.003950" steps="0"/></proof>
+ </goal>
+</theory>
 <theory name="ExtendedCFloat" proved="true">
  <goal name="zero&#39;vc" expl="VC for zero" proved="true">
- <proof prover="3"><result status="valid" time="0.011366" steps="75"/></proof>
+ <proof prover="0" timelimit="0.004408"><result status="valid" time="0.004408" steps="0"/></proof>
  </goal>
  <goal name="one&#39;vc" expl="VC for one" proved="true">
- <proof prover="3"><result status="valid" time="0.004518" steps="75"/></proof>
+ <proof prover="0" timelimit="0.009255"><result status="valid" time="0.009255" steps="0"/></proof>
  </goal>
 </theory>
 <theory name="MyCtensor" proved="true">
  <goal name="tensor&#39;vc" expl="VC for tensor" proved="true">
- <proof prover="5"><result status="valid" time="0.012903" steps="242"/></proof>
+ <proof prover="0" timelimit="0.022297"><result status="valid" time="0.022297" steps="0"/></proof>
  </goal>
  <goal name="ctensor_create&#39;vc" expl="VC for ctensor_create" proved="true">
- <proof prover="5"><result status="valid" time="0.020269" steps="343"/></proof>
+ <proof prover="0" timelimit="0.025615"><result status="valid" time="0.025615" steps="0"/></proof>
  </goal>
  <goal name="ctensor_clear&#39;vc" expl="VC for ctensor_clear" proved="true">
- <proof prover="5"><result status="valid" time="0.229649" steps="5325"/></proof>
+ <proof prover="0" timelimit="0.160318"><result status="valid" time="0.160318" steps="0"/></proof>
  </goal>
  <goal name="ctensor_reset&#39;vc" expl="VC for ctensor_reset" proved="true">
  <transf name="split_vc" proved="true" >
   <goal name="ctensor_reset&#39;vc.0" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.004524" steps="29"/></proof>
+  <proof prover="0" timelimit="0.013125"><result status="valid" time="0.013125" steps="0"/></proof>
   </goal>
   <goal name="ctensor_reset&#39;vc.1" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.013174" steps="85"/></proof>
+  <proof prover="0" timelimit="0.013401"><result status="valid" time="0.013401" steps="0"/></proof>
   </goal>
   <goal name="ctensor_reset&#39;vc.2" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.004263" steps="35"/></proof>
+  <proof prover="0" timelimit="0.011746"><result status="valid" time="0.011746" steps="0"/></proof>
   </goal>
   <goal name="ctensor_reset&#39;vc.3" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.007864" steps="79"/></proof>
+  <proof prover="0" timelimit="0.014237"><result status="valid" time="0.014237" steps="0"/></proof>
   </goal>
   <goal name="ctensor_reset&#39;vc.4" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.010624" steps="168"/></proof>
+  <proof prover="0" timelimit="0.019781"><result status="valid" time="0.019781" steps="0"/></proof>
   </goal>
   <goal name="ctensor_reset&#39;vc.5" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.011789" steps="315"/></proof>
+  <proof prover="0" timelimit="0.024869"><result status="valid" time="0.024869" steps="0"/></proof>
   </goal>
   <goal name="ctensor_reset&#39;vc.6" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.052550" steps="1356"/></proof>
+  <proof prover="0" timelimit="0.044957"><result status="valid" time="0.044957" steps="0"/></proof>
   </goal>
   <goal name="ctensor_reset&#39;vc.7" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.007107" steps="78"/></proof>
+  <proof prover="0" timelimit="0.017043"><result status="valid" time="0.017043" steps="0"/></proof>
   </goal>
   <goal name="ctensor_reset&#39;vc.8" expl="out of loop bounds" proved="true">
-  <proof prover="5"><result status="valid" time="0.014259" steps="137"/></proof>
+  <proof prover="0" timelimit="0.016779"><result status="valid" time="0.016779" steps="0"/></proof>
   </goal>
  </transf>
  </goal>
 </theory>
+<theory name="MaxDims" proved="true">
+ <goal name="get_dim_head&#39;vc" expl="VC for get_dim_head" proved="true">
+ <proof prover="0" timelimit="0.009798"><result status="valid" time="0.009798" steps="0"/></proof>
+ </goal>
+ <goal name="get_dim_tail&#39;vc" expl="VC for get_dim_tail" proved="true">
+ <proof prover="0" timelimit="0.012244"><result status="valid" time="0.012244" steps="0"/></proof>
+ </goal>
+ <goal name="dims4&#39;vc" expl="VC for dims4" proved="true">
+ <proof prover="0" timelimit="0.108241"><result status="valid" time="0.108241" steps="0"/></proof>
+ </goal>
+</theory>
 <theory name="OPMaxPool2d" proved="true">
- <goal name="get_dim_positive&#39;vc" expl="VC for get_dim_positive" proved="true">
- <proof prover="5"><result status="valid" time="0.014687" steps="664"/></proof>
+ <goal name="get_dim_positive_mp&#39;vc" expl="VC for get_dim_positive_mp" proved="true">
+ <proof prover="0" timelimit="0.020746"><result status="valid" time="0.020746" steps="0"/></proof>
  </goal>
- <goal name="w_cools_calculate&#39;vc" expl="VC for w_cools_calculate" proved="true">
- <proof prover="5"><result status="valid" time="0.000001" steps="14"/></proof>
+ <goal name="w_cools_calculate_mp&#39;vc" expl="VC for w_cools_calculate_mp" proved="true">
+ <proof prover="0" timelimit="0.011695"><result status="valid" time="0.011695" steps="0"/></proof>
  </goal>
- <goal name="w_cools_split&#39;vc" expl="VC for w_cools_split" proved="true">
+ <goal name="w_cools_split_mp&#39;vc" expl="VC for w_cools_split_mp" proved="true">
  <transf name="split_vc" proved="true" >
-  <goal name="w_cools_split&#39;vc.0" expl="variant decrease" proved="true">
-  <proof prover="5"><result status="valid" time="0.006649" steps="18"/></proof>
+  <goal name="w_cools_split_mp&#39;vc.0" expl="variant decrease" proved="true">
+  <proof prover="0" timelimit="0.01097"><result status="valid" time="0.010970" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_split&#39;vc.1" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.006540" steps="18"/></proof>
+  <goal name="w_cools_split_mp&#39;vc.1" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.009588"><result status="valid" time="0.009588" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_split&#39;vc.2" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.003996" steps="19"/></proof>
+  <goal name="w_cools_split_mp&#39;vc.2" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.012226"><result status="valid" time="0.012226" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_split&#39;vc.3" expl="postcondition" proved="true">
+  <goal name="w_cools_split_mp&#39;vc.3" expl="postcondition" proved="true">
   <transf name="split_vc" proved="true" >
-   <goal name="w_cools_split&#39;vc.3.0" expl="postcondition" proved="true">
-   <transf name="split_vc" proved="true" >
-    <goal name="w_cools_split&#39;vc.3.0.0" expl="postcondition" proved="true">
-    <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="1.867647" steps="215427"/></proof>
-    </goal>
-   </transf>
+   <goal name="w_cools_split_mp&#39;vc.3.0" expl="postcondition" proved="true">
+   <proof prover="0" timelimit="0.065821"><result status="valid" time="0.065821" steps="0"/></proof>
    </goal>
-   <goal name="w_cools_split&#39;vc.3.1" expl="postcondition" proved="true">
-   <proof prover="2"><result status="valid" time="0.027221" steps="10006"/></proof>
+   <goal name="w_cools_split_mp&#39;vc.3.1" expl="postcondition" proved="true">
+   <proof prover="2" timelimit="0.01356"><result status="valid" time="0.013560" steps="0"/></proof>
    </goal>
   </transf>
   </goal>
  </transf>
  </goal>
- <goal name="w_lines_calculate&#39;vc" expl="VC for w_lines_calculate" proved="true">
- <proof prover="5"><result status="valid" time="0.008430" steps="14"/></proof>
+ <goal name="w_lines_calculate_mp&#39;vc" expl="VC for w_lines_calculate_mp" proved="true">
+ <proof prover="0" timelimit="0.012221"><result status="valid" time="0.012221" steps="0"/></proof>
  </goal>
- <goal name="w_lines_split&#39;vc" expl="VC for w_lines_split" proved="true">
- <transf name="split_vc" proved="true" >
-  <goal name="w_lines_split&#39;vc.0" expl="variant decrease" proved="true">
-  <proof prover="5"><result status="valid" time="0.007280" steps="18"/></proof>
-  </goal>
-  <goal name="w_lines_split&#39;vc.1" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.003446" steps="18"/></proof>
-  </goal>
-  <goal name="w_lines_split&#39;vc.2" expl="postcondition" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="w_lines_split&#39;vc.2.0" expl="postcondition" proved="true">
-   <proof prover="2"><result status="valid" time="1.139256" steps="264877"/></proof>
-   </goal>
-   <goal name="w_lines_split&#39;vc.2.1" expl="postcondition" proved="true">
-   <proof prover="2"><result status="valid" time="0.053720" steps="8807"/></proof>
-   </goal>
-  </transf>
-  </goal>
- </transf>
+ <goal name="w_lines_split_mp&#39;vc" expl="VC for w_lines_split_mp" proved="true">
+ <proof prover="1" timelimit="0.035864"><result status="valid" time="0.035864" steps="0"/></proof>
  </goal>
- <goal name="find_in_row&#39;vc" expl="VC for find_in_row" proved="true">
- <proof prover="5"><result status="valid" time="0.003781" steps="15"/></proof>
+ <goal name="find_in_row_mp&#39;vc" expl="VC for find_in_row_mp" proved="true">
+ <proof prover="0" timelimit="0.012333"><result status="valid" time="0.012333" steps="0"/></proof>
  </goal>
- <goal name="find_in_row_unfold&#39;vc" expl="VC for find_in_row_unfold" proved="true">
- <proof prover="2"><result status="valid" time="0.021652" steps="9931"/></proof>
+ <goal name="find_in_row_unfold_mp&#39;vc" expl="VC for find_in_row_unfold_mp" proved="true">
+ <proof prover="2" timelimit="0.007166"><result status="valid" time="0.007166" steps="0"/></proof>
  </goal>
- <goal name="find_in_line&#39;vc" expl="VC for find_in_line" proved="true">
- <proof prover="5"><result status="valid" time="0.010238" steps="16"/></proof>
+ <goal name="find_in_line_mp&#39;vc" expl="VC for find_in_line_mp" proved="true">
+ <proof prover="0" timelimit="0.011419"><result status="valid" time="0.011419" steps="0"/></proof>
  </goal>
  <goal name="indicesmaxpool&#39;vc" expl="VC for indicesmaxpool" proved="true">
  <transf name="split_vc" proved="true" >
   <goal name="indicesmaxpool&#39;vc.0" expl="precondition" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="indicesmaxpool&#39;vc.0.0" expl="precondition" proved="true">
-   <proof prover="5" timelimit="5" memlimit="2000"><result status="valid" time="2.246989" steps="10370"/></proof>
-   </goal>
-  </transf>
+  <proof prover="0" timelimit="0.013608"><result status="valid" time="0.013608" steps="0"/></proof>
   </goal>
-  <goal name="indicesmaxpool&#39;vc.1" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.009155" steps="46"/></proof>
+  <goal name="indicesmaxpool&#39;vc.1" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.019389"><result status="valid" time="0.019389" steps="0"/></proof>
   </goal>
-  <goal name="indicesmaxpool&#39;vc.2" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.012515" steps="36"/></proof>
+  <goal name="indicesmaxpool&#39;vc.2" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.015297"><result status="valid" time="0.015297" steps="0"/></proof>
   </goal>
-  <goal name="indicesmaxpool&#39;vc.3" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.006053" steps="36"/></proof>
+  <goal name="indicesmaxpool&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.014243"><result status="valid" time="0.014243" steps="0"/></proof>
   </goal>
-  <goal name="indicesmaxpool&#39;vc.4" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.008424" steps="36"/></proof>
+  <goal name="indicesmaxpool&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016464"><result status="valid" time="0.016464" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.5" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.009764"><result status="valid" time="0.009764" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.013452"><result status="valid" time="0.013452" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.7" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.021292"><result status="valid" time="0.021292" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.8" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.015181"><result status="valid" time="0.015181" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.9" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.017497"><result status="valid" time="0.017497" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.10" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.015031"><result status="valid" time="0.015031" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.11" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.014185"><result status="valid" time="0.014185" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.12" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.021944"><result status="valid" time="0.021944" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.13" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016481"><result status="valid" time="0.016481" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.14" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020914"><result status="valid" time="0.020914" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.15" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.017068"><result status="valid" time="0.017068" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.16" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.017287"><result status="valid" time="0.017287" steps="0"/></proof>
+  </goal>
+  <goal name="indicesmaxpool&#39;vc.17" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.018196"><result status="valid" time="0.018196" steps="0"/></proof>
   </goal>
  </transf>
  </goal>
  <goal name="maxpool&#39;vc" expl="VC for maxpool" proved="true">
  <transf name="split_vc" proved="true" >
   <goal name="maxpool&#39;vc.0" expl="precondition" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="maxpool&#39;vc.0.0" expl="precondition" proved="true">
-   <proof prover="5" timelimit="5" memlimit="2000"><result status="valid" time="2.129987" steps="10370"/></proof>
-   </goal>
-  </transf>
+  <proof prover="0" timelimit="0.013943"><result status="valid" time="0.013943" steps="0"/></proof>
   </goal>
-  <goal name="maxpool&#39;vc.1" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.012255" steps="38"/></proof>
+  <goal name="maxpool&#39;vc.1" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.017436"><result status="valid" time="0.017436" steps="0"/></proof>
   </goal>
-  <goal name="maxpool&#39;vc.2" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.013002" steps="36"/></proof>
+  <goal name="maxpool&#39;vc.2" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.01018"><result status="valid" time="0.010180" steps="0"/></proof>
   </goal>
-  <goal name="maxpool&#39;vc.3" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.012152" steps="36"/></proof>
+  <goal name="maxpool&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.013148"><result status="valid" time="0.013148" steps="0"/></proof>
   </goal>
-  <goal name="maxpool&#39;vc.4" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.013541" steps="36"/></proof>
+  <goal name="maxpool&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.012183"><result status="valid" time="0.012183" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.5" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.01422"><result status="valid" time="0.014220" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.01365"><result status="valid" time="0.013650" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.7" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.017684"><result status="valid" time="0.017684" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.8" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.013037"><result status="valid" time="0.013037" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.9" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.015059"><result status="valid" time="0.015059" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.10" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.014181"><result status="valid" time="0.014181" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.11" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.013829"><result status="valid" time="0.013829" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.12" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.024564"><result status="valid" time="0.024564" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.13" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.019468"><result status="valid" time="0.019468" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.14" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.027393"><result status="valid" time="0.027393" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.15" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.017706"><result status="valid" time="0.017706" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.16" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.014604"><result status="valid" time="0.014604" steps="0"/></proof>
+  </goal>
+  <goal name="maxpool&#39;vc.17" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.015329"><result status="valid" time="0.015329" steps="0"/></proof>
   </goal>
  </transf>
  </goal>
 </theory>
+<theory name="MaxIndex" proved="true">
+ <goal name="ivector4_mp&#39;vc" expl="VC for ivector4_mp" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ivector4_mp&#39;vc.0" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.012262"><result status="valid" time="0.012262" steps="0"/></proof>
+  </goal>
+  <goal name="ivector4_mp&#39;vc.1" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.012191"><result status="valid" time="0.012191" steps="0"/></proof>
+  </goal>
+  <goal name="ivector4_mp&#39;vc.2" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.011753"><result status="valid" time="0.011753" steps="0"/></proof>
+  </goal>
+  <goal name="ivector4_mp&#39;vc.3" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.013331"><result status="valid" time="0.013331" steps="0"/></proof>
+  </goal>
+  <goal name="ivector4_mp&#39;vc.4" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.012703"><result status="valid" time="0.012703" steps="0"/></proof>
+  </goal>
+  <goal name="ivector4_mp&#39;vc.5" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.010402"><result status="valid" time="0.010402" steps="0"/></proof>
+  </goal>
+  <goal name="ivector4_mp&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.012287"><result status="valid" time="0.012287" steps="0"/></proof>
+  </goal>
+  <goal name="ivector4_mp&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="1" timelimit="0.072588"><result status="valid" time="0.072588" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="valid4_arr_mp&#39;vc" expl="VC for valid4_arr_mp" proved="true">
+ <proof prover="1" timelimit="0.435919"><result status="valid" time="0.435919" steps="0"/></proof>
+ </goal>
+ <goal name="valid4_list_mp&#39;vc" expl="VC for valid4_list_mp" proved="true">
+ <proof prover="0" timelimit="0.118298"><result status="valid" time="0.118298" steps="0"/></proof>
+ </goal>
+ <goal name="valid4_all_mp&#39;vc" expl="VC for valid4_all_mp" proved="true">
+ <proof prover="0" timelimit="0.014527"><result status="valid" time="0.014527" steps="0"/></proof>
+ </goal>
+ <goal name="valid4_inv_pt_mp&#39;vc" expl="VC for valid4_inv_pt_mp" proved="true">
+ <proof prover="0" timelimit="0.166094"><result status="valid" time="0.166094" steps="0"/></proof>
+ </goal>
+ <goal name="valid4_inv_mp&#39;vc" expl="VC for valid4_inv_mp" proved="true">
+ <proof prover="0" timelimit="0.014651"><result status="valid" time="0.014651" steps="0"/></proof>
+ </goal>
+ <goal name="valid_shape4_pt_mp&#39;vc" expl="VC for valid_shape4_pt_mp" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="valid_shape4_pt_mp&#39;vc.0" expl="unreachable point" proved="true">
+  <proof prover="0" timelimit="0.0967"><result status="valid" time="0.096700" steps="0"/></proof>
+  </goal>
+  <goal name="valid_shape4_pt_mp&#39;vc.1" expl="unreachable point" proved="true">
+  <proof prover="0" timelimit="0.044227"><result status="valid" time="0.044227" steps="0"/></proof>
+  </goal>
+  <goal name="valid_shape4_pt_mp&#39;vc.2" expl="unreachable point" proved="true">
+  <proof prover="0" timelimit="0.03102"><result status="valid" time="0.031020" steps="0"/></proof>
+  </goal>
+  <goal name="valid_shape4_pt_mp&#39;vc.3" expl="unreachable point" proved="true">
+  <proof prover="0" timelimit="0.015203"><result status="valid" time="0.015203" steps="0"/></proof>
+  </goal>
+  <goal name="valid_shape4_pt_mp&#39;vc.4" expl="unreachable point" proved="true">
+  <proof prover="0" timelimit="0.01426"><result status="valid" time="0.014260" steps="0"/></proof>
+  </goal>
+  <goal name="valid_shape4_pt_mp&#39;vc.5" expl="postcondition" proved="true">
+  <proof prover="2" timelimit="0.014557"><result status="valid" time="0.014557" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="valid_shape4_mp&#39;vc" expl="VC for valid_shape4_mp" proved="true">
+ <proof prover="0" timelimit="0.024588"><result status="valid" time="0.024588" steps="0"/></proof>
+ </goal>
+ <goal name="positive_ivector_mp&#39;vc" expl="VC for positive_ivector_mp" proved="true">
+ <proof prover="0" timelimit="0.014139"><result status="valid" time="0.014139" steps="0"/></proof>
+ </goal>
+</theory>
 <theory name="COPMaxpool2d" proved="true">
- <goal name="coords_from_X_p&#39;vc" expl="VC for coords_from_X_p" proved="true">
+ <goal name="ivector_get_dim_value_at_mp&#39;vc" expl="VC for ivector_get_dim_value_at_mp" proved="true">
+ <proof prover="0" timelimit="0.031788"><result status="valid" time="0.031788" steps="0"/></proof>
+ </goal>
+ <goal name="offset_injective_mp&#39;vc" expl="VC for offset_injective_mp" proved="true">
+ <proof prover="0" timelimit="0.017465"><result status="valid" time="0.017465" steps="0"/></proof>
+ </goal>
+ <goal name="dmaxpool_cell_mp&#39;vc" expl="VC for dmaxpool_cell_mp" proved="true">
+ <proof prover="0" timelimit="0.021611"><result status="valid" time="0.021611" steps="0"/></proof>
+ </goal>
+ <goal name="coords_from_X_p_mp&#39;vc" expl="VC for coords_from_X_p_mp" proved="true">
  <transf name="split_vc" proved="true" >
-  <goal name="coords_from_X_p&#39;vc.0" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.008332" steps="69"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020709"><result status="valid" time="0.020709" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.1" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011184" steps="94"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.1" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.019938"><result status="valid" time="0.019938" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.2" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011996" steps="94"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.2" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.021681"><result status="valid" time="0.021681" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.3" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.015414" steps="79"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.3" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.023299"><result status="valid" time="0.023299" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.4" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.017204" steps="116"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.023272"><result status="valid" time="0.023272" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.5" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.017217" steps="97"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.5" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.026471"><result status="valid" time="0.026471" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.6" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014553" steps="41"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.01862"><result status="valid" time="0.018620" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.7" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.009770" steps="47"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.7" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.019417"><result status="valid" time="0.019417" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.8" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.007818" steps="59"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.8" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.019757"><result status="valid" time="0.019757" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.9" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014178" steps="60"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.9" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.018262"><result status="valid" time="0.018262" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.10" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.005556" steps="74"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.10" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020004"><result status="valid" time="0.020004" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.11" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014301" steps="74"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.11" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.018454"><result status="valid" time="0.018454" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.12" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.009350" steps="95"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.12" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.021135"><result status="valid" time="0.021135" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.13" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014330" steps="96"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.13" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.021253"><result status="valid" time="0.021253" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.14" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014713" steps="123"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.14" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.01981"><result status="valid" time="0.019810" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.15" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.015457" steps="123"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.15" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020947"><result status="valid" time="0.020947" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.16" expl="assertion" proved="true">
-  <transf name="inline_goal" proved="true" >
-   <goal name="coords_from_X_p&#39;vc.16.0" expl="assertion" proved="true">
-   <transf name="split_all_full" proved="true" >
-    <goal name="coords_from_X_p&#39;vc.16.0.0" expl="assertion" proved="true">
-    <proof prover="0" timelimit="1" memlimit="1000"><result status="valid" time="0.851842" steps="246772"/></proof>
-    </goal>
-   </transf>
-   </goal>
-  </transf>
+  <goal name="coords_from_X_p_mp&#39;vc.16" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.024361"><result status="valid" time="0.024361" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.17" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.015432" steps="161"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.17" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.024648"><result status="valid" time="0.024648" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.18" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.023996" steps="796"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.18" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.044423"><result status="valid" time="0.044423" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.19" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.022376" steps="308"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.19" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.033418"><result status="valid" time="0.033418" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.20" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.095624" steps="4576"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.20" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.026137"><result status="valid" time="0.026137" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.21" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.017357" steps="166"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.21" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.025226"><result status="valid" time="0.025226" steps="0"/></proof>
   </goal>
-  <goal name="coords_from_X_p&#39;vc.22" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.007019" steps="58"/></proof>
+  <goal name="coords_from_X_p_mp&#39;vc.22" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.022341"><result status="valid" time="0.022341" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.23" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.026644"><result status="valid" time="0.026644" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.24" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.024566"><result status="valid" time="0.024566" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.25" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.023992"><result status="valid" time="0.023992" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.26" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020508"><result status="valid" time="0.020508" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.27" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.024927"><result status="valid" time="0.024927" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.28" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.025851"><result status="valid" time="0.025851" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.29" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.024377"><result status="valid" time="0.024377" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.30" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.024175"><result status="valid" time="0.024175" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.31" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.023611"><result status="valid" time="0.023611" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.32" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.045204"><result status="valid" time="0.045204" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.33" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.045638"><result status="valid" time="0.045638" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.34" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.049869"><result status="valid" time="0.049869" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.35" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.025032"><result status="valid" time="0.025032" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.36" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.164869"><result status="valid" time="0.164869" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.37" expl="precondition" proved="true">
+  <proof prover="1" timelimit="0.146012"><result status="valid" time="0.146012" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.38" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.024727"><result status="valid" time="0.024727" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.39" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.48151"><result status="valid" time="0.481510" steps="0"/></proof>
+  </goal>
+  <goal name="coords_from_X_p_mp&#39;vc.40" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.020519"><result status="valid" time="0.020519" steps="0"/></proof>
   </goal>
  </transf>
  </goal>
- <goal name="w_cools_calculate&#39;vc" expl="VC for w_cools_calculate" proved="true">
+ <goal name="w_cools_calculate_mp&#39;vc" expl="VC for w_cools_calculate_mp" proved="true">
  <transf name="split_vc" proved="true" >
-  <goal name="w_cools_calculate&#39;vc.0" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014933" steps="40"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020191"><result status="valid" time="0.020191" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.1" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.008967" steps="44"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.1" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020231"><result status="valid" time="0.020231" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.2" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.014084" steps="60"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.2" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.023282"><result status="valid" time="0.023282" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.3" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.016525" steps="66"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.3" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.020411"><result status="valid" time="0.020411" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.4" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.014199" steps="78"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.4" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.021197"><result status="valid" time="0.021197" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.5" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.022614" steps="1044"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.5" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.034664"><result status="valid" time="0.034664" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.6" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.133853" steps="3740"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.6" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.188562"><result status="valid" time="0.188562" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.7" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.029041" steps="2093"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.7" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.050589"><result status="valid" time="0.050589" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.8" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.012811" steps="170"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.8" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.020156"><result status="valid" time="0.020156" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.9" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.044496" steps="4651"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.9" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.070056"><result status="valid" time="0.070056" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.10" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.010660" steps="201"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.10" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.022379"><result status="valid" time="0.022379" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.11" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.010562" steps="205"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.11" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.022061"><result status="valid" time="0.022061" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.12" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.008478" steps="315"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.12" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.024396"><result status="valid" time="0.024396" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.13" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.017458" steps="321"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.13" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.026629"><result status="valid" time="0.026629" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.14" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.018453" steps="455"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.14" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.027391"><result status="valid" time="0.027391" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.15" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.019023" steps="459"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.15" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.028891"><result status="valid" time="0.028891" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.16" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.020666" steps="619"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.16" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.030835"><result status="valid" time="0.030835" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.17" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.017957" steps="625"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.17" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.033349"><result status="valid" time="0.033349" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.18" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011392" steps="809"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.18" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.032879"><result status="valid" time="0.032879" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.19" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.023433" steps="809"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.19" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.033129"><result status="valid" time="0.033129" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.20" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.054465" steps="6612"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.20" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.099656"><result status="valid" time="0.099656" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.21" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.016528" steps="823"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.21" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.033105"><result status="valid" time="0.033105" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.22" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.021134" steps="840"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.22" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.032739"><result status="valid" time="0.032739" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.23" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.067288" steps="6494"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.23" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.10023"><result status="valid" time="0.100230" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.24" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.023992" steps="842"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.24" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.036049"><result status="valid" time="0.036049" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.25" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.024017" steps="885"/></proof>
+  <goal name="w_cools_calculate_mp&#39;vc.25" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.037656"><result status="valid" time="0.037656" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.26" expl="assertion" proved="true">
+  <goal name="w_cools_calculate_mp&#39;vc.26" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.040821"><result status="valid" time="0.040821" steps="0"/></proof>
+  </goal>
+  <goal name="w_cools_calculate_mp&#39;vc.27" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.122993"><result status="valid" time="0.122993" steps="0"/></proof>
+  </goal>
+  <goal name="w_cools_calculate_mp&#39;vc.28" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.034384"><result status="valid" time="0.034384" steps="0"/></proof>
+  </goal>
+  <goal name="w_cools_calculate_mp&#39;vc.29" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.023843"><result status="valid" time="0.023843" steps="0"/></proof>
+  </goal>
+  <goal name="w_cools_calculate_mp&#39;vc.30" expl="VC for w_cools_calculate_mp" proved="true">
+  <proof prover="0" timelimit="0.023301"><result status="valid" time="0.023301" steps="0"/></proof>
+  </goal>
+  <goal name="w_cools_calculate_mp&#39;vc.31" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.019667"><result status="valid" time="0.019667" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="w_lines_calculate_mp&#39;vc" expl="VC for w_lines_calculate_mp" proved="true">
+ <proof prover="0" timelimit="0.2992"><result status="valid" time="0.299200" steps="0"/></proof>
+ </goal>
+ <goal name="valid_bounds_2_mp&#39;vc" expl="VC for valid_bounds_2_mp" proved="true">
+ <proof prover="0" timelimit="0.062643"><result status="valid" time="0.062643" steps="0"/></proof>
+ </goal>
+ <goal name="find_in_row_mp&#39;vc" expl="VC for find_in_row_mp" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="find_in_row_mp&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020594"><result status="valid" time="0.020594" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.1" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.0209"><result status="valid" time="0.020900" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.2" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.020414"><result status="valid" time="0.020414" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.3" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.0202"><result status="valid" time="0.020200" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.4" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.023855"><result status="valid" time="0.023855" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.5" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.120426"><result status="valid" time="0.120426" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.6" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.022898"><result status="valid" time="0.022898" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.7" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.026997"><result status="valid" time="0.026997" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.8" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.175343"><result status="valid" time="0.175343" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.9" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.029863"><result status="valid" time="0.029863" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.10" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.26099"><result status="valid" time="0.260990" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.11" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.029909"><result status="valid" time="0.029909" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.12" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.03217"><result status="valid" time="0.032170" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.13" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.033421"><result status="valid" time="0.033421" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.14" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.03193"><result status="valid" time="0.031930" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.15" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.04166"><result status="valid" time="0.041660" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.16" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.040546"><result status="valid" time="0.040546" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.17" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.042384"><result status="valid" time="0.042384" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.18" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.045281"><result status="valid" time="0.045281" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.19" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.054692"><result status="valid" time="0.054692" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.20" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.052374"><result status="valid" time="0.052374" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.21" expl="precondition" proved="true">
+  <proof prover="1" timelimit="0.078078"><result status="valid" time="0.078078" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.22" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.049985"><result status="valid" time="0.049985" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.23" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.050737"><result status="valid" time="0.050737" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.24" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.349845"><result status="valid" time="0.349845" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.25" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.055928"><result status="valid" time="0.055928" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.26" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.056288"><result status="valid" time="0.056288" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.27" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.434586"><result status="valid" time="0.434586" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.28" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.060595"><result status="valid" time="0.060595" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.29" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.066287"><result status="valid" time="0.066287" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.30" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.064358"><result status="valid" time="0.064358" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.31" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.66503"><result status="valid" time="0.665030" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.32" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.066764"><result status="valid" time="0.066764" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.33" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.079677"><result status="valid" time="0.079677" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.34" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.099276"><result status="valid" time="0.099276" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.35" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.125171"><result status="valid" time="0.125171" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.36" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.313745"><result status="valid" time="0.313745" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.37" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.370237"><result status="valid" time="0.370237" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.38" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.388065"><result status="valid" time="0.388065" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.39" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.391553"><result status="valid" time="0.391553" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.40" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.402237"><result status="valid" time="0.402237" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.41" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.407397"><result status="valid" time="0.407397" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.42" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.060275"><result status="valid" time="0.060275" steps="0"/></proof>
+  </goal>
+  <goal name="find_in_row_mp&#39;vc.43" expl="loop invariant preservation" proved="true">
   <transf name="split_vc" proved="true" >
-   <goal name="w_cools_calculate&#39;vc.26.0" expl="assertion" proved="true">
-   <transf name="inline_goal" proved="true" >
-    <goal name="w_cools_calculate&#39;vc.26.0.0" expl="assertion" proved="true">
-    <transf name="split_all_full" proved="true" >
-     <goal name="w_cools_calculate&#39;vc.26.0.0.0" expl="assertion" proved="true">
-     <proof prover="0" timelimit="5" memlimit="2000"><result status="valid" time="3.209340" steps="463065"/></proof>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
+   <goal name="find_in_row_mp&#39;vc.43.0" expl="loop invariant preservation" proved="true">
+   <proof prover="1" timelimit="1.38189"><result status="valid" time="1.381888" steps="0"/></proof>
    </goal>
   </transf>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.27" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.245097" steps="72082"/></proof>
+  <goal name="find_in_row_mp&#39;vc.44" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.047819"><result status="valid" time="0.047819" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.28" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.017704" steps="832"/></proof>
+  <goal name="find_in_row_mp&#39;vc.45" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.115809"><result status="valid" time="0.115809" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.29" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011631" steps="158"/></proof>
+  <goal name="find_in_row_mp&#39;vc.46" expl="VC for find_in_row_mp" proved="true">
+  <proof prover="0" timelimit="0.026762"><result status="valid" time="0.026762" steps="0"/></proof>
   </goal>
-  <goal name="w_cools_calculate&#39;vc.30" expl="VC for w_cools_calculate" proved="true">
-  <proof prover="5"><result status="valid" time="0.010640" steps="94"/></proof>
-  </goal>
-  <goal name="w_cools_calculate&#39;vc.31" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.009319" steps="56"/></proof>
+  <goal name="find_in_row_mp&#39;vc.47" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.017959"><result status="valid" time="0.017959" steps="0"/></proof>
   </goal>
  </transf>
  </goal>
- <goal name="w_lines_calculate&#39;vc" expl="VC for w_lines_calculate" proved="true">
+ <goal name="find_in_line_mp&#39;vc" expl="VC for find_in_line_mp" proved="true">
  <transf name="split_vc" proved="true" >
-  <goal name="w_lines_calculate&#39;vc.0" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.008104" steps="89"/></proof>
+  <goal name="find_in_line_mp&#39;vc.0" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.03462"><result status="valid" time="0.034620" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.1" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.049208" steps="486"/></proof>
+  <goal name="find_in_line_mp&#39;vc.1" expl="loop invariant init" proved="true">
+  <proof prover="0"><result status="valid" time="0.022251" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.2" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.013270" steps="45"/></proof>
+  <goal name="find_in_line_mp&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.020702"><result status="valid" time="0.020702" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.3" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.009093" steps="45"/></proof>
+  <goal name="find_in_line_mp&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.024398"><result status="valid" time="0.024398" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.4" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014682" steps="45"/></proof>
+  <goal name="find_in_line_mp&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.022859"><result status="valid" time="0.022859" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.5" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.012162" steps="179"/></proof>
+  <goal name="find_in_line_mp&#39;vc.5" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.020979"><result status="valid" time="0.020979" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.6" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.007612" steps="47"/></proof>
+  <goal name="find_in_line_mp&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.037686"><result status="valid" time="0.037686" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.7" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.018983" steps="181"/></proof>
+  <goal name="find_in_line_mp&#39;vc.7" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.021235"><result status="valid" time="0.021235" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.8" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.017808" steps="204"/></proof>
+  <goal name="find_in_line_mp&#39;vc.8" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.037543"><result status="valid" time="0.037543" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.9" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.007636" steps="51"/></proof>
+  <goal name="find_in_line_mp&#39;vc.9" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.040945"><result status="valid" time="0.040945" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.10" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014429" steps="194"/></proof>
+  <goal name="find_in_line_mp&#39;vc.10" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.023021"><result status="valid" time="0.023021" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.11" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.512004" steps="131395"/></proof>
+  <goal name="find_in_line_mp&#39;vc.11" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.039592"><result status="valid" time="0.039592" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.12" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.013535" steps="47"/></proof>
+  <goal name="find_in_line_mp&#39;vc.12" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.047971"><result status="valid" time="0.047971" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.13" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.006799" steps="41"/></proof>
+  <goal name="find_in_line_mp&#39;vc.13" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.023239"><result status="valid" time="0.023239" steps="0"/></proof>
   </goal>
-  <goal name="w_lines_calculate&#39;vc.14" expl="VC for w_lines_calculate" proved="true">
-  <proof prover="5"><result status="valid" time="0.007231" steps="38"/></proof>
+  <goal name="find_in_line_mp&#39;vc.14" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.02156"><result status="valid" time="0.021560" steps="0"/></proof>
   </goal>
- </transf>
- </goal>
- <goal name="valid_bounds_2&#39;vc" expl="VC for valid_bounds_2" proved="true">
- <proof prover="5"><result status="valid" time="0.107538" steps="5989"/></proof>
- </goal>
- <goal name="find_in_row&#39;vc" expl="VC for find_in_row" proved="true">
- <transf name="split_vc" proved="true" >
-  <goal name="find_in_row&#39;vc.0" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.008810" steps="56"/></proof>
+  <goal name="find_in_line_mp&#39;vc.15" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.02435"><result status="valid" time="0.024350" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.1" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014898" steps="60"/></proof>
+  <goal name="find_in_line_mp&#39;vc.16" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.021919"><result status="valid" time="0.021919" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.2" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.008593" steps="76"/></proof>
+  <goal name="find_in_line_mp&#39;vc.17" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.023072"><result status="valid" time="0.023072" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.3" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.015761" steps="78"/></proof>
+  <goal name="find_in_line_mp&#39;vc.18" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.021807"><result status="valid" time="0.021807" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.4" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.017114" steps="90"/></proof>
+  <goal name="find_in_line_mp&#39;vc.19" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.063734"><result status="valid" time="0.063734" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.5" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.078999" steps="2068"/></proof>
+  <goal name="find_in_line_mp&#39;vc.20" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.089827"><result status="valid" time="0.089827" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.6" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.011826" steps="107"/></proof>
+  <goal name="find_in_line_mp&#39;vc.21" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.059975"><result status="valid" time="0.059975" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.7" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.013878" steps="107"/></proof>
+  <goal name="find_in_line_mp&#39;vc.22" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.021309"><result status="valid" time="0.021309" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.8" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.123698" steps="3323"/></proof>
+  <goal name="find_in_line_mp&#39;vc.23" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.041123"><result status="valid" time="0.041123" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.9" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.016294" steps="186"/></proof>
+  <goal name="find_in_line_mp&#39;vc.24" expl="postcondition" proved="true">
+  <proof prover="0"><result status="valid" time="0.022251" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.10" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.186831" steps="6828"/></proof>
+  <goal name="find_in_line_mp&#39;vc.25" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.033931"><result status="valid" time="0.033931" steps="0"/></proof>
   </goal>
-  <goal name="find_in_row&#39;vc.11" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.018157" steps="218"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.12" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.021746" steps="222"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.13" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.019395" steps="336"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.14" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.020928" steps="340"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.15" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.023404" steps="477"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.16" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.021872" steps="481"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.17" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.024729" steps="645"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.18" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.029939" steps="650"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.19" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.033522" steps="838"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.20" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.031234" steps="838"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.21" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.182687" steps="8941"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.22" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.032071" steps="853"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.23" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.024372" steps="870"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.24" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.237519" steps="8890"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.25" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="find_in_row&#39;vc.25.0" expl="assertion" proved="true">
-   <transf name="inline_goal" proved="true" >
-    <goal name="find_in_row&#39;vc.25.0.0" expl="assertion" proved="true">
-    <transf name="split_all_full" proved="true" >
-     <goal name="find_in_row&#39;vc.25.0.0.0" expl="assertion" proved="true">
-     <proof prover="0"><result status="valid" time="4.529746" steps="889571"/></proof>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
-   </goal>
-  </transf>
-  </goal>
-  <goal name="find_in_row&#39;vc.26" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.034800" steps="930"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.27" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.254393" steps="9316"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.28" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.034757" steps="957"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.29" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.038155" steps="1002"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.30" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.043098" steps="1028"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.31" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.395907" steps="12453"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.32" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.036635" steps="1049"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.33" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.044454" steps="1105"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.34" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.065749" steps="1199"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.35" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.080333" steps="1310"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.36" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.227030" steps="1630"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.37" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.266146" steps="1956"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.38" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.278339" steps="2108"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.39" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.292788" steps="2178"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.40" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.305203" steps="2247"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.41" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.299590" steps="2294"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.42" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.039905" steps="915"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.43" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.591071" steps="134040"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.44" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.030982" steps="862"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.45" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.082423" steps="2930"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.46" expl="VC for find_in_row" proved="true">
-  <proof prover="5"><result status="valid" time="0.012267" steps="107"/></proof>
-  </goal>
-  <goal name="find_in_row&#39;vc.47" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.013175" steps="72"/></proof>
-  </goal>
- </transf>
- </goal>
- <goal name="find_in_line&#39;vc" expl="VC for find_in_line" proved="true">
- <transf name="split_vc" proved="true" >
-  <goal name="find_in_line&#39;vc.0" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.016271" steps="184"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.1" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.010043" steps="51"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.2" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.014155" steps="51"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.3" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011056" steps="57"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.4" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011169" steps="57"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.5" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011076" steps="57"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.6" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.026467" steps="293"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.7" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011833" steps="59"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.8" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.023329" steps="276"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.9" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.022843" steps="324"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.10" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.011138" steps="63"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.11" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.019674" steps="288"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.12" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.039676" steps="370"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.13" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.016152" steps="65"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.14" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.009717" steps="65"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.15" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.009159" steps="65"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.16" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.013720" steps="65"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.17" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.013712" steps="65"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.18" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.015354" steps="65"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.19" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.047525" steps="413"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.20" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.069394" steps="499"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.21" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.040327" steps="982"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.22" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.015364" steps="63"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.23" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.024259" steps="306"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.24" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.015987" steps="59"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.25" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.026711" steps="240"/></proof>
-  </goal>
-  <goal name="find_in_line&#39;vc.26" expl="VC for find_in_line" proved="true">
-  <proof prover="5"><result status="valid" time="0.014590" steps="50"/></proof>
+  <goal name="find_in_line_mp&#39;vc.26" expl="VC for find_in_line_mp" proved="true">
+  <proof prover="0" timelimit="0.019691"><result status="valid" time="0.019691" steps="0"/></proof>
   </goal>
  </transf>
  </goal>
  <goal name="c_maxpool&#39;vc" expl="VC for c_maxpool" proved="true">
  <transf name="split_vc" proved="true" >
   <goal name="c_maxpool&#39;vc.0" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.222163" steps="4471"/></proof>
+  <proof prover="1" timelimit="0.104026"><result status="valid" time="0.104026" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.1" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.297986" steps="5280"/></proof>
+  <proof prover="1" timelimit="0.101778"><result status="valid" time="0.101778" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.2" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.299306" steps="5310"/></proof>
+  <proof prover="1"><result status="valid" time="0.105231" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.3" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.291781" steps="5259"/></proof>
+  <proof prover="1" timelimit="0.110014"><result status="valid" time="0.110014" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.4" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.008026" steps="54"/></proof>
+  <proof prover="0" timelimit="0.024022"><result status="valid" time="0.024022" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.5" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.013922" steps="62"/></proof>
+  <proof prover="0" timelimit="0.022706"><result status="valid" time="0.022706" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.6" expl="integer overflow" proved="true">
-  <proof prover="5"><result status="valid" time="0.749544" steps="9602"/></proof>
+  <proof prover="0" timelimit="0.114147"><result status="valid" time="0.114147" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.7" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.010238" steps="92"/></proof>
+  <proof prover="0" timelimit="0.023847"><result status="valid" time="0.023847" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.8" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.004412" steps="134"/></proof>
+  <proof prover="0" timelimit="0.02712"><result status="valid" time="0.027120" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.9" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.015384" steps="135"/></proof>
+  <proof prover="0" timelimit="0.026662"><result status="valid" time="0.026662" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.10" expl="integer overflow" proved="true">
-  <proof prover="2"><result status="valid" time="0.432150" steps="103417"/></proof>
+  <proof prover="2" timelimit="0.06581"><result status="valid" time="0.065810" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.11" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.017295" steps="169"/></proof>
+  <proof prover="0" timelimit="0.028044"><result status="valid" time="0.028044" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.12" expl="loop invariant init" proved="true">
-  <proof prover="2"><result status="valid" time="0.071405" steps="31360"/></proof>
+  <proof prover="2" timelimit="0.04246"><result status="valid" time="0.042460" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.13" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.014024" steps="173"/></proof>
+  <proof prover="0" timelimit="0.030808"><result status="valid" time="0.030808" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.14" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.022781" steps="218"/></proof>
+  <proof prover="0" timelimit="0.031229"><result status="valid" time="0.031229" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.15" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.014433" steps="218"/></proof>
+  <proof prover="0" timelimit="0.032509"><result status="valid" time="0.032509" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.16" expl="integer overflow" proved="true">
-  <proof prover="2"><result status="valid" time="0.528833" steps="130076"/></proof>
+  <proof prover="2" timelimit="0.100266"><result status="valid" time="0.100266" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.17" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.016274" steps="263"/></proof>
+  <proof prover="0" timelimit="0.031426"><result status="valid" time="0.031426" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.18" expl="loop invariant init" proved="true">
-  <proof prover="2"><result status="valid" time="0.065460" steps="34257"/></proof>
+  <proof prover="2" timelimit="0.04651"><result status="valid" time="0.046510" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.19" expl="loop invariant init" proved="true">
-  <proof prover="2"><result status="valid" time="0.069877" steps="34215"/></proof>
+  <proof prover="2" timelimit="0.049707"><result status="valid" time="0.049707" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.20" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.012711" steps="269"/></proof>
+  <proof prover="0" timelimit="0.03531"><result status="valid" time="0.035310" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.21" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.018519" steps="316"/></proof>
+  <proof prover="0" timelimit="0.03447"><result status="valid" time="0.034470" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.22" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.016194" steps="316"/></proof>
+  <proof prover="0" timelimit="0.034167"><result status="valid" time="0.034167" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.23" expl="integer overflow" proved="true">
-  <proof prover="2"><result status="valid" time="0.662320" steps="167701"/></proof>
+  <proof prover="2"><result status="valid" time="0.141746" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.24" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.021064" steps="372"/></proof>
+  <proof prover="0" timelimit="0.042072"><result status="valid" time="0.042072" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.25" expl="loop invariant init" proved="true">
-  <proof prover="2"><result status="valid" time="0.083339" steps="37673"/></proof>
+  <proof prover="2" timelimit="0.052003"><result status="valid" time="0.052003" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.26" expl="loop invariant init" proved="true">
-  <proof prover="2"><result status="valid" time="0.080893" steps="37616"/></proof>
+  <proof prover="2" timelimit="0.050715"><result status="valid" time="0.050715" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.27" expl="loop invariant init" proved="true">
-  <proof prover="2"><result status="valid" time="0.084196" steps="37694"/></proof>
+  <proof prover="2" timelimit="0.04792"><result status="valid" time="0.047920" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.28" expl="loop invariant init" proved="true">
-  <proof prover="5"><result status="valid" time="0.023473" steps="383"/></proof>
+  <proof prover="0" timelimit="0.03954"><result status="valid" time="0.039540" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.29" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.029094" steps="431"/></proof>
+  <proof prover="0" timelimit="0.04199"><result status="valid" time="0.041990" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.30" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.032053" steps="431"/></proof>
+  <proof prover="0" timelimit="0.045737"><result status="valid" time="0.045737" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.31" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.028578" steps="480"/></proof>
+  <goal name="c_maxpool&#39;vc.31" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.047874"><result status="valid" time="0.047874" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.32" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.051415" steps="1073"/></proof>
+  <goal name="c_maxpool&#39;vc.32" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.172631"><result status="valid" time="0.172631" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.33" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.043261" steps="1018"/></proof>
+  <proof prover="0" timelimit="0.181144"><result status="valid" time="0.181144" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.34" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.024086" steps="502"/></proof>
+  <proof prover="0" timelimit="0.179628"><result status="valid" time="0.179628" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.35" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.030547" steps="507"/></proof>
+  <proof prover="0" timelimit="0.183114"><result status="valid" time="0.183114" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.36" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.025077" steps="512"/></proof>
+  <proof prover="0" timelimit="0.182818"><result status="valid" time="0.182818" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.37" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.026124" steps="512"/></proof>
+  <goal name="c_maxpool&#39;vc.37" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.051436"><result status="valid" time="0.051436" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.38" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.053581" steps="1503"/></proof>
+  <proof prover="0" timelimit="0.050741"><result status="valid" time="0.050741" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.39" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.063804" steps="1749"/></proof>
+  <proof prover="0" timelimit="0.18527"><result status="valid" time="0.185270" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.40" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.103095" steps="2716"/></proof>
+  <proof prover="0" timelimit="0.106473"><result status="valid" time="0.106473" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.41" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.061558" steps="1507"/></proof>
+  <proof prover="0" timelimit="0.051199"><result status="valid" time="0.051199" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.42" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.070738" steps="1767"/></proof>
+  <proof prover="0" timelimit="0.053683"><result status="valid" time="0.053683" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.43" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.111497" steps="2767"/></proof>
+  <proof prover="0" timelimit="0.049116"><result status="valid" time="0.049116" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.44" expl="precondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.060567" steps="1463"/></proof>
+  <proof prover="0" timelimit="0.052378"><result status="valid" time="0.052378" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.45" expl="precondition" proved="true">
   <transf name="split_vc" proved="true" >
    <goal name="c_maxpool&#39;vc.45.0" expl="precondition" proved="true">
-   <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="1.178709" steps="205624"/></proof>
-   </goal>
-   <goal name="c_maxpool&#39;vc.45.1" expl="precondition" proved="true">
-   <proof prover="2"><result status="valid" time="0.118425" steps="58860"/></proof>
+   <proof prover="0" timelimit="0.110448"><result status="valid" time="0.110448" steps="0"/></proof>
    </goal>
   </transf>
   </goal>
-  <goal name="c_maxpool&#39;vc.46" expl="assertion" proved="true">
+  <goal name="c_maxpool&#39;vc.46" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.445991"><result status="valid" time="0.445991" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.47" expl="precondition" proved="true">
   <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.46.0" expl="assertion" proved="true">
-   <transf name="inline_goal" proved="true" >
-    <goal name="c_maxpool&#39;vc.46.0.0" expl="assertion" proved="true">
-    <transf name="split_all_full" proved="true" >
-     <goal name="c_maxpool&#39;vc.46.0.0.0" expl="assertion" proved="true">
-     <transf name="compute_in_goal" proved="true" >
-      <goal name="c_maxpool&#39;vc.46.0.0.0.0" expl="assertion" proved="true">
-      <transf name="split_vc" proved="true" >
-       <goal name="c_maxpool&#39;vc.46.0.0.0.0.0" expl="assertion" proved="true">
-       <proof prover="2" timelimit="30" memlimit="4000"><result status="valid" time="5.019743" steps="603880"/></proof>
-       </goal>
-      </transf>
-      </goal>
-     </transf>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
+   <goal name="c_maxpool&#39;vc.47.0" expl="precondition" proved="true">
+   <proof prover="0" timelimit="0.454952"><result status="valid" time="0.454952" steps="0"/></proof>
+   </goal>
+   <goal name="c_maxpool&#39;vc.47.1" expl="precondition" proved="true">
+   <proof prover="0" timelimit="0.456686"><result status="valid" time="0.456686" steps="0"/></proof>
    </goal>
   </transf>
   </goal>
-  <goal name="c_maxpool&#39;vc.47" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.029236" steps="548"/></proof>
-  </goal>
-  <goal name="c_maxpool&#39;vc.48" expl="assertion" proved="true">
+  <goal name="c_maxpool&#39;vc.48" expl="precondition" proved="true">
   <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.48.0" expl="assertion" proved="true">
-   <proof prover="2"><result status="valid" time="1.259353" steps="220143"/></proof>
+   <goal name="c_maxpool&#39;vc.48.0" expl="precondition" proved="true">
+   <proof prover="0" timelimit="0.113305"><result status="valid" time="0.113305" steps="0"/></proof>
    </goal>
   </transf>
   </goal>
-  <goal name="c_maxpool&#39;vc.49" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.114886" steps="3810"/></proof>
+  <goal name="c_maxpool&#39;vc.49" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.452034"><result status="valid" time="0.452034" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.50" expl="assertion" proved="true">
+  <goal name="c_maxpool&#39;vc.50" expl="precondition" proved="true">
   <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.50.0" expl="assertion" proved="true">
-   <transf name="compute_in_goal" proved="true" >
-    <goal name="c_maxpool&#39;vc.50.0.0" expl="assertion" proved="true">
-    <transf name="split_vc" proved="true" >
-     <goal name="c_maxpool&#39;vc.50.0.0.0" expl="assertion" proved="true">
-     <proof prover="2"><result status="valid" time="0.094484" steps="47787"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.50.0.0.1" expl="assertion" proved="true">
-     <proof prover="5"><result status="valid" time="0.037101" steps="563"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.50.0.0.2" expl="assertion" proved="true">
-     <proof prover="2"><result status="valid" time="0.128328" steps="45835"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.50.0.0.3" expl="assertion" proved="true">
-     <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="1.728748" steps="333976"/></proof>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
+   <goal name="c_maxpool&#39;vc.50.0" expl="precondition" proved="true">
+   <proof prover="0" timelimit="0.467935"><result status="valid" time="0.467935" steps="0"/></proof>
+   </goal>
+   <goal name="c_maxpool&#39;vc.50.1" expl="precondition" proved="true">
+   <proof prover="0" timelimit="0.482381"><result status="valid" time="0.482381" steps="0"/></proof>
    </goal>
   </transf>
   </goal>
-  <goal name="c_maxpool&#39;vc.51" expl="assertion" proved="true">
-  <proof prover="4"><result status="valid" time="0.078772" steps="559459"/></proof>
+  <goal name="c_maxpool&#39;vc.51" expl="precondition" proved="true">
+  <proof prover="2" timelimit="0.037729"><result status="valid" time="0.037729" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.52" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.239045" steps="10084"/></proof>
+  <goal name="c_maxpool&#39;vc.52" expl="precondition" proved="true">
+  <proof prover="1" timelimit="0.241557"><result status="valid" time="0.241557" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.53" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.113990" steps="3584"/></proof>
+  <proof prover="0" timelimit="0.049678"><result status="valid" time="0.049678" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.54" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.54.0" expl="assertion" proved="true">
-   <transf name="compute_in_goal" proved="true" >
-    <goal name="c_maxpool&#39;vc.54.0.0" expl="assertion" proved="true">
-    <transf name="split_vc" proved="true" >
-     <goal name="c_maxpool&#39;vc.54.0.0.0" expl="assertion" proved="true">
-     <proof prover="2"><result status="valid" time="0.115723" steps="48917"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.54.0.0.1" expl="assertion" proved="true">
-     <proof prover="5"><result status="valid" time="0.035448" steps="566"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.54.0.0.2" expl="assertion" proved="true">
-     <proof prover="2"><result status="valid" time="0.139707" steps="46553"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.54.0.0.3" expl="assertion" proved="true">
-     <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="2.038758" steps="387520"/></proof>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
-   </goal>
-  </transf>
+  <proof prover="0" timelimit="0.049385"><result status="valid" time="0.049385" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.55" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.55.0" expl="assertion" proved="true">
-   <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="1.995977" steps="288103"/></proof>
-   </goal>
-  </transf>
+  <proof prover="0" timelimit="0.050696"><result status="valid" time="0.050696" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.56" expl="assertion" proved="true">
-  <proof prover="2"><result status="valid" time="0.093040" steps="45266"/></proof>
+  <proof prover="2" timelimit="0.038548"><result status="valid" time="0.038548" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.57" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.111994" steps="3506"/></proof>
+  <proof prover="0" timelimit="0.73333"><result status="valid" time="0.733330" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.58" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.58.0" expl="assertion" proved="true">
-   <transf name="compute_in_goal" proved="true" >
-    <goal name="c_maxpool&#39;vc.58.0.0" expl="assertion" proved="true">
-    <transf name="split_vc" proved="true" >
-     <goal name="c_maxpool&#39;vc.58.0.0.0" expl="assertion" proved="true">
-     <proof prover="2"><result status="valid" time="0.107791" steps="50802"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.58.0.0.1" expl="assertion" proved="true">
-     <proof prover="5"><result status="valid" time="0.036555" steps="571"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.58.0.0.2" expl="assertion" proved="true">
-     <proof prover="2"><result status="valid" time="0.156132" steps="47958"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.58.0.0.3" expl="assertion" proved="true">
-     <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="2.132808" steps="429504"/></proof>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
-   </goal>
-  </transf>
+  <proof prover="0" timelimit="0.113142"><result status="valid" time="0.113142" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.59" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.59.0" expl="assertion" proved="true">
-   <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="2.289424" steps="323736"/></proof>
-   </goal>
-  </transf>
+  <proof prover="2" timelimit="0.06231"><result status="valid" time="0.062310" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.60" expl="assertion" proved="true">
-  <proof prover="2"><result status="valid" time="0.100237" steps="47438"/></proof>
+  <proof prover="2" timelimit="0.038278"><result status="valid" time="0.038278" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.61" expl="assertion" proved="true">
-  <proof prover="5"><result status="valid" time="0.110568" steps="3598"/></proof>
+  <proof prover="0" timelimit="0.658753"><result status="valid" time="0.658753" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.62" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.62.0" expl="assertion" proved="true">
-   <transf name="compute_in_goal" proved="true" >
-    <goal name="c_maxpool&#39;vc.62.0.0" expl="assertion" proved="true">
-    <transf name="split_vc" proved="true" >
-     <goal name="c_maxpool&#39;vc.62.0.0.0" expl="assertion" proved="true">
-     <proof prover="2"><result status="valid" time="0.140892" steps="53233"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.62.0.0.1" expl="assertion" proved="true">
-     <proof prover="5"><result status="valid" time="0.031169" steps="574"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.62.0.0.2" expl="assertion" proved="true">
-     <proof prover="2"><result status="valid" time="0.171653" steps="49951"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.62.0.0.3" expl="assertion" proved="true">
-     <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="3.636855" steps="530732"/></proof>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
-   </goal>
-  </transf>
+  <proof prover="2" timelimit="0.233555"><result status="valid" time="0.233555" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.63" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.63.0" expl="assertion" proved="true">
-   <proof prover="2" timelimit="5" memlimit="2000"><result status="valid" time="2.582520" steps="374955"/></proof>
-   </goal>
-  </transf>
+  <proof prover="2" timelimit="0.059886"><result status="valid" time="0.059886" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.64" expl="assertion" proved="true">
-  <proof prover="2"><result status="valid" time="0.111475" steps="50525"/></proof>
+  <proof prover="2" timelimit="0.037478"><result status="valid" time="0.037478" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.65" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.042435" steps="564"/></proof>
+  <goal name="c_maxpool&#39;vc.65" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.614229"><result status="valid" time="0.614229" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.66" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.147093" steps="57198"/></proof>
+  <goal name="c_maxpool&#39;vc.66" expl="assertion" proved="true">
+  <proof prover="2" timelimit="0.248364"><result status="valid" time="0.248364" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.67" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.128821" steps="56544"/></proof>
+  <goal name="c_maxpool&#39;vc.67" expl="assertion" proved="true">
+  <proof prover="2" timelimit="0.060764"><result status="valid" time="0.060764" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.68" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.122941" steps="55467"/></proof>
+  <goal name="c_maxpool&#39;vc.68" expl="assertion" proved="true">
+  <proof prover="2" timelimit="0.040513"><result status="valid" time="0.040513" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.69" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.363523" steps="15804"/></proof>
+  <goal name="c_maxpool&#39;vc.69" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.34592"><result status="valid" time="0.345920" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.70" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.033327" steps="504"/></proof>
+  <goal name="c_maxpool&#39;vc.70" expl="assertion" proved="true">
+  <proof prover="2" timelimit="0.27635"><result status="valid" time="0.276350" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.71" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.027799" steps="428"/></proof>
+  <goal name="c_maxpool&#39;vc.71" expl="assertion" proved="true">
+  <proof prover="2" timelimit="0.065346"><result status="valid" time="0.065346" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.72" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.079728" steps="40242"/></proof>
+  <proof prover="2" timelimit="0.063986"><result status="valid" time="0.063986" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.73" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.080655" steps="40170"/></proof>
+  <proof prover="2" timelimit="0.31379"><result status="valid" time="0.313790" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.74" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.205638" steps="42561"/></proof>
+  <proof prover="1" timelimit="0.454413"><result status="valid" time="0.454413" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.75" expl="out of loop bounds" proved="true">
-  <proof prover="5"><result status="valid" time="0.095401" steps="2575"/></proof>
+  <goal name="c_maxpool&#39;vc.75" expl="loop invariant preservation" proved="true">
+  <proof prover="2" timelimit="0.305113"><result status="valid" time="0.305113" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.76" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.021785" steps="314"/></proof>
+  <proof prover="1" timelimit="0.225297"><result status="valid" time="0.225297" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.77" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.072563" steps="36523"/></proof>
+  <goal name="c_maxpool&#39;vc.77" expl="postcondition" proved="true">
+  <proof prover="2" timelimit="0.005909"><result status="valid" time="0.005909" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.78" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.179762" steps="38539"/></proof>
+  <proof prover="1" timelimit="0.038988"><result status="valid" time="0.038988" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.79" expl="out of loop bounds" proved="true">
-  <proof prover="5"><result status="valid" time="0.059156" steps="1580"/></proof>
+  <goal name="c_maxpool&#39;vc.79" expl="loop invariant preservation" proved="true">
+  <proof prover="2" timelimit="0.05264"><result status="valid" time="0.052640" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.80" expl="loop invariant preservation" proved="true">
-  <proof prover="2"><result status="valid" time="0.148934" steps="35192"/></proof>
+  <proof prover="1" timelimit="0.125746"><result status="valid" time="0.125746" steps="0"/></proof>
   </goal>
   <goal name="c_maxpool&#39;vc.81" expl="loop invariant preservation" proved="true">
-  <proof prover="5"><result status="valid" time="0.015016" steps="171"/></proof>
+  <proof prover="1" timelimit="0.14272"><result status="valid" time="0.142720" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.82" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.82.0" expl="assertion" proved="true">
-   <transf name="inline_goal" proved="true" >
-    <goal name="c_maxpool&#39;vc.82.0.0" expl="assertion" proved="true">
-    <transf name="split_all_full" proved="true" >
-     <goal name="c_maxpool&#39;vc.82.0.0.0" expl="assertion" proved="true">
-     <transf name="split_vc" proved="true" >
-      <goal name="c_maxpool&#39;vc.82.0.0.0.0" expl="assertion" proved="true">
-      <proof prover="2"><result status="valid" time="0.871354" steps="183047"/></proof>
-      </goal>
-     </transf>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
-   </goal>
-  </transf>
+  <goal name="c_maxpool&#39;vc.82" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.092153"><result status="valid" time="0.092153" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.83" expl="assertion" proved="true">
-  <transf name="split_vc" proved="true" >
-   <goal name="c_maxpool&#39;vc.83.0" expl="assertion" proved="true">
-   <transf name="inline_goal" proved="true" >
-    <goal name="c_maxpool&#39;vc.83.0.0" expl="assertion" proved="true">
-    <transf name="split_all_full" proved="true" >
-     <goal name="c_maxpool&#39;vc.83.0.0.0" expl="VC for c_maxpool" proved="true">
-     <proof prover="2"><result status="valid" time="0.095150" steps="45083"/></proof>
-     </goal>
-     <goal name="c_maxpool&#39;vc.83.0.0.1" expl="VC for c_maxpool" proved="true">
-     <transf name="split_vc" proved="true" >
-      <goal name="c_maxpool&#39;vc.83.0.0.1.0" expl="VC for c_maxpool" proved="true">
-      <proof prover="0"><result status="valid" time="16.726870" steps="3339434"/></proof>
-      </goal>
-     </transf>
-     </goal>
-    </transf>
-    </goal>
-   </transf>
-   </goal>
-  </transf>
+  <goal name="c_maxpool&#39;vc.83" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.035765"><result status="valid" time="0.035765" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.84" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.022797" steps="323"/></proof>
+  <goal name="c_maxpool&#39;vc.84" expl="loop invariant preservation" proved="true">
+  <proof prover="2" timelimit="0.046948"><result status="valid" time="0.046948" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.85" expl="out of loop bounds" proved="true">
-  <proof prover="2"><result status="valid" time="0.292851" steps="71532"/></proof>
+  <goal name="c_maxpool&#39;vc.85" expl="loop invariant preservation" proved="true">
+  <proof prover="1" timelimit="0.119749"><result status="valid" time="0.119749" steps="0"/></proof>
   </goal>
-  <goal name="c_maxpool&#39;vc.86" expl="postcondition" proved="true">
-  <proof prover="5"><result status="valid" time="0.016285" steps="81"/></proof>
+  <goal name="c_maxpool&#39;vc.86" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.063608"><result status="valid" time="0.063608" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.87" expl="loop invariant preservation" proved="true">
+  <proof prover="1" timelimit="0.10949"><result status="valid" time="0.109490" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.88" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.024216"><result status="valid" time="0.024216" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.89" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.026289"><result status="valid" time="0.026289" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.90" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.065378"><result status="valid" time="0.065378" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.91" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.026271"><result status="valid" time="0.026271" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.92" expl="precondition" proved="true">
+  <proof prover="2" timelimit="0.035647"><result status="valid" time="0.035647" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.93" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.024579"><result status="valid" time="0.024579" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.94" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.040641"><result status="valid" time="0.040641" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.95" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.156668"><result status="valid" time="0.156668" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.96" expl="assertion" proved="true">
+  <proof prover="2" timelimit="0.042897"><result status="valid" time="0.042897" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.97" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.094327"><result status="valid" time="0.094327" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.98" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.22121"><result status="valid" time="0.221210" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.99" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.046369"><result status="valid" time="0.046369" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.100" expl="assertion" proved="true">
+  <proof prover="0" timelimit="0.078408"><result status="valid" time="0.078408" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.101" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.196569"><result status="valid" time="0.196569" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.102" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.048315"><result status="valid" time="0.048315" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.103" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.065454"><result status="valid" time="0.065454" steps="0"/></proof>
+  </goal>
+  <goal name="c_maxpool&#39;vc.104" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.022452"><result status="valid" time="0.022452" steps="0"/></proof>
   </goal>
  </transf>
  </goal>

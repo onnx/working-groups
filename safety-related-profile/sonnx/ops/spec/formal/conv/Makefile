@@ -35,7 +35,7 @@ doc:
 	@echo "--- Documentation"
 	@echo "------------------------------------------"
 	@rm -fr html
-	@why3find doc *.mlw -t "conv2 operator" -o $(DOC_DIR)
+	@why3find doc *.mlw -t "conv2d operator" -o $(DOC_DIR)
 EXTRACT_LIB = -D c -D $(CDRIVER_DIR)/cdriver.drv -L $(SRC_TENSOR) --modular --interface -o $(CODE_DIR) 
 EXTRACT_CONV = -D c -D conv_driver.drv -D $(LIBTENSOR_DRIVER_DIR)/libtensor.drv -L . --modular --interface -o $(CODE_DIR)
 
@@ -46,11 +46,11 @@ lib:
 	@rm -fr $(CODE_DIR)
 	@why3 extract $(EXTRACT_LIB) tensor.libtensor.CTensor
 	@why3 extract $(EXTRACT_LIB) tensor.libvector.CIndex
-	@why3 extract $(EXTRACT_CONV) conv2.COPConv2d
+	@why3 extract $(EXTRACT_CONV) conv2d.COPConv2d
 	@cd $(CODE_DIR) && gcc -c *.c
 	@find $(CODE_DIR) -type f | sort
 
 # --- Nettoyage des fichiers générés ---
 clean:
-	rm -f $(CODE_DIR)
-	rm -f $(DOC_DIR)
+	rm -rf $(CODE_DIR)
+	rm -rf $(DOC_DIR)

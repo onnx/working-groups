@@ -2,6 +2,116 @@
    Tags [E_CONV_...] refer to the informal specification.
  *)
 
+(* Helper module: evaluation of get_dim on explicit lists (proof helpers). *)
+module ConvDims
+  use tensor.tensor.Tensor
+  use int.Int
+  use tensor.std.Int
+  use list.List
+  use list.Length
+
+  let lemma get_dim_head (h : int) (t : list int)
+    ensures { get_dim (Cons h t) 0 = h }
+    = ()
+
+  let lemma get_dim_tail (h : int) (t : list int) (k : int)
+    requires { 0 < k < length t + 1 }
+    ensures  { get_dim (Cons h t) k = get_dim t (k - 1) }
+    = ()
+
+  (* Goal: read the four components of a list of length 4 with get_dim. *)
+  let lemma dims4 (ds : list int) (a b c d : int)
+    requires { ds = Cons a (Cons b (Cons c (Cons d Nil))) }
+    ensures  { get_dim ds 0 = a /\ get_dim ds 1 = b /\ get_dim ds 2 = c /\ get_dim ds 3 = d }
+    = get_dim_head a (Cons b (Cons c (Cons d Nil))) ;
+      get_dim_tail a (Cons b (Cons c (Cons d Nil))) 1 ;
+      get_dim_head b (Cons c (Cons d Nil)) ;
+      get_dim_tail a (Cons b (Cons c (Cons d Nil))) 2 ;
+      get_dim_tail b (Cons c (Cons d Nil)) 1 ;
+      get_dim_head c (Cons d Nil) ;
+      get_dim_tail a (Cons b (Cons c (Cons d Nil))) 3 ;
+      get_dim_tail b (Cons c (Cons d Nil)) 2 ;
+      get_dim_tail c (Cons d Nil) 1 ;
+      get_dim_head d Nil
+end
+
+(* Helper module: relation between C index arrays (iarray) and lists of
+   indices (proof helpers). *)
+module ConvIndex
+  use int.Int
+  use mach.int.Int32
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.tensor.Range
+  use tensor.libvector.CIndex
+
+  (* A rank-4 array read as a list. *)
+  let lemma ivector4 (u : iarray)
+    ensures { ivector u 4
+              = Cons (Int32.to_int (value_at u 0)) (Cons (Int32.to_int (value_at u 1))
+                  (Cons (Int32.to_int (value_at u 2))
+                    (Cons (Int32.to_int (value_at u 3)) Nil))) }
+    = assert { slice u 0 4 = Cons (value_at u 0) (slice u 1 4) } ;
+      assert { slice u 1 4 = Cons (value_at u 1) (slice u 2 4) } ;
+      assert { slice u 2 4 = Cons (value_at u 2) (slice u 3 4) } ;
+      assert { slice u 3 4 = Cons (value_at u 3) (slice u 4 4) } ;
+      assert { slice u 4 4 = Nil } ;
+      assert { vector u 4 = slice u 0 4 } ;
+      assert { ivector u 4 = map Int32.to_int (vector u 4) }
+
+  (* A rank-1 array read as a list (used for the bias index). *)
+  let lemma ivector1 (u : iarray)
+    ensures { ivector u 1 = Cons (Int32.to_int (value_at u 0)) Nil }
+    = assert { slice u 0 1 = Cons (value_at u 0) (slice u 1 1) } ;
+      assert { slice u 1 1 = Nil } ;
+      assert { vector u 1 = slice u 0 1 } ;
+      assert { ivector u 1 = map Int32.to_int (vector u 1) }
+
+  (* Goal: if each coordinate is in range, the index list is valid. *)
+  let lemma valid4_arr (ks ds : iarray)
+    requires { 0 <= Int32.to_int (value_at ks 0) < Int32.to_int (value_at ds 0) }
+    requires { 0 <= Int32.to_int (value_at ks 1) < Int32.to_int (value_at ds 1) }
+    requires { 0 <= Int32.to_int (value_at ks 2) < Int32.to_int (value_at ds 2) }
+    requires { 0 <= Int32.to_int (value_at ks 3) < Int32.to_int (value_at ds 3) }
+    ensures  { valid (ivector ks 4) (ivector ds 4) }
+    = ivector4 ks ; ivector4 ds
+
+  let lemma valid4_list (a b c d p q r s : int)
+    requires { 0 <= a < p /\ 0 <= b < q /\ 0 <= c < r /\ 0 <= d < s }
+    ensures  { valid (Cons a (Cons b (Cons c (Cons d Nil)))) (Cons p (Cons q (Cons r (Cons s Nil)))) }
+    = ()
+
+  let lemma valid4_all (p q r s : int)
+    ensures { forall a b c d.
+      0 <= a < p /\ 0 <= b < q /\ 0 <= c < r /\ 0 <= d < s ->
+      valid (Cons a (Cons b (Cons c (Cons d Nil)))) (Cons p (Cons q (Cons r (Cons s Nil)))) }
+    = ()
+
+  let lemma valid4_inv_pt (a b c d p q r s : int)
+    requires { valid (Cons a (Cons b (Cons c (Cons d Nil)))) (Cons p (Cons q (Cons r (Cons s Nil)))) }
+    ensures  { 0 <= a < p /\ 0 <= b < q /\ 0 <= c < r /\ 0 <= d < s }
+    = ()
+
+  let lemma valid4_inv (p q r s : int)
+    ensures { forall a b c d.
+      valid (Cons a (Cons b (Cons c (Cons d Nil)))) (Cons p (Cons q (Cons r (Cons s Nil)))) ->
+      0 <= a < p /\ 0 <= b < q /\ 0 <= c < r /\ 0 <= d < s }
+    = ()
+
+  let lemma valid_shape4_pt (ks : list int) (p q r s : int)
+    requires { valid ks (Cons p (Cons q (Cons r (Cons s Nil)))) }
+    ensures  { exists a b c d. ks = Cons a (Cons b (Cons c (Cons d Nil))) }
+    = match ks with
+      | Cons _ (Cons _ (Cons _ (Cons _ Nil))) -> ()
+      | _ -> absurd
+      end
+
+  let lemma valid_shape4 (p q r s : int)
+    ensures { forall ks. valid ks (Cons p (Cons q (Cons r (Cons s Nil)))) ->
+              exists a b c d. ks = Cons a (Cons b (Cons c (Cons d Nil))) }
+    = ()
+end
+
 module OPConv2d
 
   use tensor.tensor.Tensor
@@ -12,13 +122,14 @@ module OPConv2d
   use int.EuclideanDivision
   use tensor.tensor.Range
   use list.Length
+  use ConvDims
 
   (* [E_CONV_REAL_FUNC_0010] [E_CONV_REAL_CONSTR_STRIDES_0020]
      Goal: compute the shape (dY_0, dY_1, dY_2, dY_3) of the output Y.
      dY_0 = batch size, dY_1 = number of output channels,
      dY_2 and dY_3 = number of kernel positions along each spatial axis.
    *)
-  function convDims (x w :tensor real) (str_h str_w :int) 
+  function convDims_conv (x w :tensor real) (str_h str_w :int) 
                     (dir_h dir_w :int) (pad_top pad_left pad_bottom pad_right :int) : list int
   =
     let dY_0 = get_dim x.dims 0 in
@@ -38,7 +149,7 @@ module OPConv2d
   (* [E_CONV_REAL_FUNC_0010] term X_p, [E_CONV_REAL_CONSTR_PADS_0010]
      Goal: read X_p = pad(X, pads) at a given position:
      the value of X if the position is inside X, 0 if it is in the padding. *)
-  function coords_from_X_p (x: tensor real) (x_p_coords : list int) ( pad_top pad_left :int) : real
+  function coords_from_X_p_conv (x: tensor real) (x_p_coords : list int) ( pad_top pad_left :int) : real
   =
     let b = get_dim x_p_coords 0 in
     let c = get_dim x_p_coords 1 in
@@ -53,7 +164,7 @@ module OPConv2d
   (* [E_CONV_REAL_FUNC_0010] term SUM_{z=0}^{dW_3-1}
      Goal: sum over the kernel width, for a fixed input channel c and kernel
      row i, of X_p[...] * W_d[...] (jj goes from its start value up to j-1). *)
-  let rec ghost function w_cools_calculate (x w : tensor real) (c: int) (i:int) (j:int) (jj:int) (n m y_h y_w: int)  (str_h str_w :int) (dil_h dil_w :int) (pad_top pad_left :int) : real 
+  let rec ghost function w_cools_calculate_conv (x w : tensor real) (c: int) (i:int) (j:int) (jj:int) (n m y_h y_w: int)  (str_h str_w :int) (dil_h dil_w :int) (pad_top pad_left :int) : real 
   variant { j - jj }
   =
     if jj >= j then
@@ -61,73 +172,75 @@ module OPConv2d
     else
       let x_h = y_h * str_h + i * dil_h in
       let x_w = y_w * str_w + jj * dil_w in
-      let x_val = coords_from_X_p x (Cons n (Cons c (Cons x_h (Cons x_w Nil))) ) pad_top pad_left in
+      let x_val = coords_from_X_p_conv x (Cons n (Cons c (Cons x_h (Cons x_w Nil))) ) pad_top pad_left in
       let w_val = w.data (Cons m (Cons c (Cons i (Cons jj Nil)))) in
-      Real.(x_val * w_val + w_cools_calculate x w c i j Int.(jj + 1) n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left)
+      Real.(x_val * w_val + w_cools_calculate_conv x w c i j Int.(jj + 1) n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left)
 
   (* Proof helper *)
-  let rec lemma w_cools_split (x w : tensor real) (c i j jj k n m y_h y_w : int) (str_h str_w dil_h dil_w pad_top pad_left : int)
+  let rec lemma w_cools_split_conv (x w : tensor real) (c i j jj k n m y_h y_w : int) (str_h str_w dil_h dil_w pad_top pad_left : int)
     requires { jj <= k < j }
     variant  { k - jj }
     ensures {
       let x_h = y_h * str_h + i * dil_h in
       let x_w = y_w * str_w + k * dil_w in
-      let x_val = coords_from_X_p x (Cons n (Cons c (Cons x_h (Cons x_w Nil))) ) pad_top pad_left in
+      let x_val = coords_from_X_p_conv x (Cons n (Cons c (Cons x_h (Cons x_w Nil))) ) pad_top pad_left in
       let w_val = w.data (Cons m (Cons c (Cons i (Cons k Nil)))) in
-      w_cools_calculate x w c i Int.(k+1) jj n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left = 
-      Real.(x_val * w_val + w_cools_calculate x w c i k jj n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left)
+      w_cools_calculate_conv x w c i Int.(k+1) jj n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left = 
+      Real.(x_val * w_val + w_cools_calculate_conv x w c i k jj n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left)
     }
     =
-      if jj < k then w_cools_split x w c i j Int.(jj+1) k n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left else ()
+      if jj < k then w_cools_split_conv x w c i j Int.(jj+1) k n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left else ()
 
   (* [E_CONV_REAL_FUNC_0010] term SUM_{j=0}^{dW_2-1}
      Goal: sum over the kernel height, for a fixed input channel c, of the
-     inner sums computed by w_cools_calculate (one per kernel row ii). *)
-  let rec ghost function w_lines_calculate (x w : tensor real) (c: int) (i:int) (ii:int) (j:int) (n m y_h y_w: int)  (str_h str_w :int) (dil_h dil_w :int) (pad_top pad_left :int) : real
+     inner sums computed by w_cools_calculate_conv (one per kernel row ii). *)
+  let rec ghost function w_lines_calculate_conv (x w : tensor real) (c: int) (i:int) (ii:int) (j:int) (n m y_h y_w: int)  (str_h str_w :int) (dil_h dil_w :int) (pad_top pad_left :int) : real
   variant { i - ii }
   =
     if ii >= i then
       0.0
     else
-      w_cools_calculate x w c ii j 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left + w_lines_calculate x w c i Int.(ii + 1) j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left
+      w_cools_calculate_conv x w c ii j 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left + w_lines_calculate_conv x w c i Int.(ii + 1) j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left
 
   (* Proof helper. *)
-  let rec lemma w_lines_split (x w : tensor real) (c i ii k j n m y_h y_w : int) (str_h str_w dil_h dil_w pad_top pad_left : int)
+  let rec lemma w_lines_split_conv (x w : tensor real) (c i ii k j n m y_h y_w : int) (str_h str_w dil_h dil_w pad_top pad_left : int)
     requires { ii <= k < i }
     variant  { k - ii }
     ensures {
-      w_lines_calculate x w c Int.(k+1) ii j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left =
-      Real.(w_cools_calculate x w c k j 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left + w_lines_calculate x w c k ii j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left)
+      w_lines_calculate_conv x w c Int.(k+1) ii j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left =
+      Real.(w_cools_calculate_conv x w c k j 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left + w_lines_calculate_conv x w c k ii j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left)
     }
     =
-      if ii < k then w_lines_split x w c i Int.(ii+1) k j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left else ()
+      if ii < k then w_lines_split_conv x w c i Int.(ii+1) k j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left else ()
 
   (* [E_CONV_REAL_FUNC_0010] term SUM_{i=0}^{dW_1-1}, [E_CONV_REAL_CONSTR_X_0020]
      Goal: sum over the input channels (cc up to c-1) of the sums computed by
-     w_lines_calculate. *)
-  let rec ghost function w_channels_calculate (x w :tensor real) (c:int )(cc:int) (i:int) (j:int) (n m y_h y_w: int)  (str_h str_w :int) (dil_h dil_w :int) (pad_top pad_left :int) : real
+     w_lines_calculate_conv. *)
+  let rec ghost function w_channels_calculate_conv (x w :tensor real) (c:int )(cc:int) (i:int) (j:int) (n m y_h y_w: int)  (str_h str_w :int) (dil_h dil_w :int) (pad_top pad_left :int) : real
   variant { c - cc }
   =
     if cc >= c then
       0.0
     else
-      w_lines_calculate x w cc i 0 j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left + w_channels_calculate x w c Int.(cc + 1) i j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left
+      w_lines_calculate_conv x w cc i 0 j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left + w_channels_calculate_conv x w c Int.(cc + 1) i j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left
 
   (* Proof helper *)
-  let rec lemma w_channels_split (x w : tensor real) (c i cc k j n m y_h y_w : int) (str_h str_w dil_h dil_w pad_top pad_left : int)
+  let rec lemma w_channels_split_conv (x w : tensor real) (c i cc k j n m y_h y_w : int) (str_h str_w dil_h dil_w pad_top pad_left : int)
     requires { cc <= k < c }
     variant  { k - cc }
     ensures {
-      w_channels_calculate x w Int.(k+1) cc i j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left =
-      Real.(w_lines_calculate x w k i 0 j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left + w_channels_calculate x w k cc i j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left)
+      w_channels_calculate_conv x w Int.(k+1) cc i j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left =
+      Real.(w_lines_calculate_conv x w k i 0 j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left + w_channels_calculate_conv x w k cc i j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left)
     }
     =
-      if cc < k then w_channels_split x w c i Int.(cc+1) k j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left else ()
+      if cc < k then w_channels_split_conv x w c i Int.(cc+1) k j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left else ()
 
   (* [E_CONV_REAL_FUNC_0010] value of Y[b,c,m,n]
      Goal: give the content of Y. For each valid output index (b,c,m,n),
-     return SUM_i SUM_j SUM_z X_p * W_d. *)
-  function dconv (x w : tensor real) (y_dims : list int) (str_h str_w :int) (dir_h dir_w :int) (pad_top pad_left :int) : data real
+     return SUM_i SUM_j SUM_z (X_p * W_d) + B_b[c], where B_b is the bias B
+     broadcast over batch and spatial axes, so B_b[b,c,m,n] = B[c].
+     An absent (optional) bias is modelled by a bias tensor filled with 0. *)
+  function dconv_conv (x w bias : tensor real) (y_dims : list int) (str_h str_w :int) (dir_h dir_w :int) (pad_top pad_left :int) : data real
   = 
   let c = get_dim w.dims 1 in
   let i = get_dim w.dims 2 in
@@ -138,50 +251,105 @@ module OPConv2d
       let m = get_dim ks 1 in
       let y_h = get_dim ks 2 in
       let y_w = get_dim ks 3 in
-      w_channels_calculate x w c 0 i j n m y_h y_w str_h str_w dir_h dir_w pad_top pad_left
+      Real.(w_channels_calculate_conv x w c 0 i j n m y_h y_w str_h str_w dir_h dir_w pad_top pad_left
+            + bias.data (Cons m Nil))
     else
       x.background
 
   (* Proof lemma *)
-  let rec lemma get_dim_positive (ds : list int)
+  let rec lemma get_dim_positive_conv (ds : list int)
     requires { positive ds }
     ensures { forall i. 0 <= i < length ds -> 0 < get_dim ds i }
     variant { ds }
     = match ds with 
         | Nil -> () 
-        | Cons _ ds -> get_dim_positive ds end
+        | Cons _ ds -> get_dim_positive_conv ds end
 
   (* [E_CONV_REAL_FUNC_0010] operator Conv, restrictions [R1] and [R2]
      Goal: define Conv (standard convolution, group = 1) as the tensor whose
-     shape is convDims and whose data is dconv, under the constraints of the
-     informal specification. *)
-  let ghost function conv (x w : tensor real) (str_h str_w :int) (dir_h dir_w :int) (pad_top pad_left pad_bottom pad_right :int) : tensor real
+     shape is convDims_conv and whose data is dconv_conv (convolution plus bias B),
+     under the constraints of the informal specification. *)
+  let ghost function conv (x w bias : tensor real) (str_h str_w :int) (dir_h dir_w :int) (pad_top pad_left pad_bottom pad_right :int) : tensor real
   requires { str_h > 0 /\ str_w > 0 }                                             (* [E_CONV_REAL_CONSTR_STRIDES_0010] *)
   requires { pad_top >= 0 /\ pad_left >= 0 /\ pad_bottom >= 0 /\ pad_right >= 0 } (* [E_CONV_REAL_CONSTR_PADS_0010] *)
   requires { dir_h > 0 /\ dir_w > 0 }                                             (* [E_CONV_REAL_CONSTR_DILATIONS_0010] *)
   requires { length x.dims = 4 }                                                  (* [E_CONV_REAL_CONSTR_X_0010], [R1] *)
   requires { get_dim x.dims 1 = get_dim w.dims 1 }                                (* [E_CONV_REAL_CONSTR_X_0020], group = 1 *)
   requires { length w.dims = 4 }                                                  (* [E_CONV_REAL_CONSTR_KERNELSHAPE_0020] *)
-  requires { let y_shape = convDims x w str_h str_w dir_h dir_w pad_top pad_left pad_bottom pad_right in
+  requires { positive x.dims }                                                    (* all dimensions of X are strictly positive *)
+  requires { positive w.dims }                                                    (* all dimensions of W are strictly positive *)
+  requires { length bias.dims = 1 }                                               (* bias B is a 1-D tensor of shape dB_0 *)
+  requires { get_dim bias.dims 0 = get_dim w.dims 0 }                             (* [E_CONV_REAL_CONSTR_B_0010] dB_0 = dW_0 *)
+  requires { let y_shape = convDims_conv x w str_h str_w dir_h dir_w pad_top pad_left pad_bottom pad_right in
               get_dim y_shape 2 > 0 /\ get_dim y_shape 3 > 0
            }                                                                      (* [E_CONV_REAL_CONSTR_STRIDES_0020] *)
   ensures { result.background = x.background }
-  ensures { result.dims = convDims x w str_h str_w dir_h dir_w pad_top pad_left pad_bottom pad_right }
+  ensures { result.dims = convDims_conv x w str_h str_w dir_h dir_w pad_top pad_left pad_bottom pad_right }
                                                                                   (* [E_CONV_REAL_CONSTR_Y_0010] shape of Y *)
-  ensures { let y_dims = convDims x w str_h str_w dir_h dir_w pad_top pad_left pad_bottom pad_right in
-            result.data = dconv x w y_dims str_h str_w dir_h dir_w pad_top pad_left  
-         }                                                                        (* [E_CONV_REAL_FUNC_0010] values of Y *)
+  ensures { let y_dims = convDims_conv x w str_h str_w dir_h dir_w pad_top pad_left pad_bottom pad_right in
+            result.data = dconv_conv x w bias y_dims str_h str_w dir_h dir_w pad_top pad_left  
+         }                                                                        (* [E_CONV_REAL_FUNC_0010] values of Y, including bias *)
   =
-  let y_dims = convDims x w str_h str_w dir_h dir_w pad_top pad_left pad_bottom pad_right in
+  let y_dims = convDims_conv x w str_h str_w dir_h dir_w pad_top pad_left pad_bottom pad_right in
+  (*proof*)
+  get_dim_positive_conv x.dims ;
+  get_dim_positive_conv w.dims ;
+  let ghost dy2 = div (get_dim x.dims 2 + pad_top + pad_bottom - (dir_h * (get_dim w.dims 2 - 1) + 1)) str_h + 1 in
+  let ghost dy3 = div (get_dim x.dims 3 + pad_left + pad_right - (dir_w * (get_dim w.dims 3 - 1) + 1)) str_w + 1 in
+  assert { y_dims = Cons (get_dim x.dims 0) (Cons (get_dim w.dims 0) (Cons dy2 (Cons dy3 Nil))) } ;
+  dims4 y_dims (get_dim x.dims 0) (get_dim w.dims 0) dy2 dy3 ;
+  assert { y_dims = Cons (get_dim x.dims 0) (Cons (get_dim w.dims 0)
+             (Cons (get_dim y_dims 2) (Cons (get_dim y_dims 3) Nil))) } ;
+  assert { positive y_dims } ;
+  (*qed*)
   { dims = y_dims;
-    data = dconv x w y_dims str_h str_w dir_h dir_w pad_top pad_left  ;
+    data = dconv_conv x w bias y_dims str_h str_w dir_h dir_w pad_top pad_left  ;
     background = x.background;
   }
 end
 
+(* Helper module: link between the abstract function dconv_conv and the value
+   computed for one output cell by the C code (proof helpers). *)
+module ConvCell
+  use OPConv2d
+  use ConvDims
+  use tensor.tensor.Tensor
+  use tensor.tensor.Range
+  use tensor.std.Int
+  use real.Real
+  use int.Int
+  use list.List
+
+  (* Value expected in cell Y[n,m,y_h,y_w]: the sum computed by
+     w_channels_calculate_conv plus the bias B[m] ([E_CONV_REAL_FUNC_0010]).
+     It is the quantity stored by cconv. *)
+  function conv_cell (x w bias : tensor real) (c i j n m y_h y_w : int) (str_h str_w dil_h dil_w pad_top pad_left : int) : real =
+    Real.(w_channels_calculate_conv x w c 0 i j n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left
+          + bias.Tensor.data (Cons m Nil))
+
+  (* Goal: dconv_conv evaluated on an explicit valid 4-list equals conv_cell. *)
+  let lemma dconv_cell_conv (x w bias : tensor real) (yd : list int) (str_h str_w dir_h dir_w pad_top pad_left : int) (a b c d : int)
+    requires { Range.valid (Cons a (Cons b (Cons c (Cons d Nil)))) yd }
+    ensures  { dconv_conv x w bias yd str_h str_w dir_h dir_w pad_top pad_left (Cons a (Cons b (Cons c (Cons d Nil))))
+               = conv_cell x w bias (get_dim w.dims 1) (get_dim w.dims 2) (get_dim w.dims 3) a b c d str_h str_w dir_h dir_w pad_top pad_left }
+    = dims4 (Cons a (Cons b (Cons c (Cons d Nil)))) a b c d
+
+  (* Same statement, quantified over all valid 4-lists. *)
+  let lemma dconv_cell_all_conv (x w bias : tensor real) (yd : list int) (str_h str_w dir_h dir_w pad_top pad_left : int)
+    ensures  { forall a b c d. Range.valid (Cons a (Cons b (Cons c (Cons d Nil)))) yd ->
+               dconv_conv x w bias yd str_h str_w dir_h dir_w pad_top pad_left (Cons a (Cons b (Cons c (Cons d Nil))))
+               = conv_cell x w bias (get_dim w.dims 1) (get_dim w.dims 2) (get_dim w.dims 3) a b c d str_h str_w dir_h dir_w pad_top pad_left }
+    = ()
+end
+
+(* C kernel of Conv2d. It is the concrete spec.
+   Each C function is proved equal to its abstract twin in OPConv2d. *)
 module COPConv2d
 
     use OPConv2d
+    use ConvCell
+    use ConvDims
+    use ConvIndex
     use tensor.tensor.Tensor
     use tensor.tensor.Range
     use real.Real
@@ -199,21 +367,32 @@ module COPConv2d
     use tensor.layout.CFlat
     use tensor.tensor.Range
 
-
-  let lemma ivector_get_dim_value_at (coords: iarray) (n: int) (i: int)
+  (* For a rank-4 array, get_dim of the list is value_at of the array. *)
+  let lemma ivector_get_dim_value_at_conv (coords: iarray) (n: int) (i: int)
     requires { n = 4 }
     requires { 0 <= i < n }
     requires { valid_range coords 0 n }
     ensures  { get_dim (ivector coords n) i = value_at coords i }
     =
+    ivector4 coords ;
     assert { ivector coords 4 = Cons (to_int (value_at coords 0)) 
                               (Cons (to_int (value_at coords 1)) 
                               (Cons (to_int (value_at coords 2)) 
                               (Cons (to_int (value_at coords 3)) Nil))) };
     assert { i = 0 \/ i = 1 \/ i = 2 \/ i = 3 }
 
+  (* Goal: two valid index lists with the same flat offset are equal
+     (row-major offset is injective on valid indices). *)
+  let lemma offset_injective_conv (ks1 ks2 ds : list int)
+    requires { Range.valid ks1 ds }
+    requires { Range.valid ks2 ds }
+    requires { CFlat.offset ks1 ds = CFlat.offset ks2 ds }
+    ensures  { ks1 = ks2 }
+    = CFlat.index_of_offset ks1 ds ; CFlat.index_of_offset ks2 ds
 
-  let coords_from_X_p (x: ctensor) (x_p_coords : iarray) ( pad_top pad_left :int32) : (float, bool) = 
+(* Read one cell of the padded input Xp.
+     Inside X: its value. In the padding: 0. *)
+  let coords_from_X_p_conv (x: ctensor) (x_p_coords : iarray) ( pad_top pad_left :int32) : (float, bool) = 
     requires { valid_tensor x }
     requires { x.t_rank = 4 }
     requires { valid_range x_p_coords 0 4 }
@@ -222,7 +401,7 @@ module COPConv2d
     requires { in_bounds (value_at x_p_coords 3 - pad_left) }
 
     ensures { let (value, flag) = result in
-              flag -> coords_from_X_p (tensor x) (ivector x_p_coords 4) (to_int pad_top) (to_int pad_left) = value
+              flag -> coords_from_X_p_conv (tensor x) (ivector x_p_coords 4) (to_int pad_top) (to_int pad_left) = value
             }
 
     let ref flag = False in
@@ -238,6 +417,7 @@ module COPConv2d
       x_coords_array[2] <- n;
       x_coords_array[3] <- m;
 
+      ivector4 x_coords_array ;
       assert { ivector x_coords_array 4 = Cons (to_int b) (Cons (to_int c) (Cons (to_int n) (Cons (to_int m) Nil))) } ;
       
       let x_coords = coffset x_coords_array x.t_dims x.t_rank in
@@ -253,8 +433,8 @@ module COPConv2d
       ((f32 0.0), flag)
     end
 
-
-  let rec lemma valid_bounds_2 (ks ds: iarray) (p q: int)
+ (* If each coord is in range, the array slice is a valid index. *)
+  let rec lemma valid_bounds_2_conv (ks ds: iarray) (p q: int)
     requires { p <= q }
     requires { valid_range ks p q }
     requires { valid_range ds p q }
@@ -266,10 +446,12 @@ module COPConv2d
         begin
           assert { islice ks p q = Cons (Int32.to_int (value_at ks p)) (islice ks (p+1) q) };
           assert { islice ds p q = Cons (Int32.to_int (value_at ds p)) (islice ds (p+1) q) };
-          valid_bounds_2 ks ds (p+1) q
+          valid_bounds_2_conv ks ds (p+1) q
         end
 
-  let w_cools_calculate (x w: ctensor) (c: int32) (i:int32) (n m y_h y_w: int32)  (str_h str_w :int32) (dil_h dil_w :int32) (pad_top pad_left :int32) : (float, bool)
+  (* Innermost sum, over the kernel width jj.
+     Adds Xp * W for channel c and kernel row i. *)
+  let w_cools_calculate_conv (x w: ctensor) (c: int32) (i:int32) (n m y_h y_w: int32)  (str_h str_w :int32) (dil_h dil_w :int32) (pad_top pad_left :int32) : (float, bool)
   requires { valid_tensor x }
   requires { valid_tensor w }
   requires { x.t_rank = w.t_rank = 4 }
@@ -292,7 +474,7 @@ module COPConv2d
             }
 
   ensures { let (value, flag) = result in
-            flag -> w_cools_calculate (tensor x) (tensor w) c i (value_at w.t_dims 3) 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left = value
+            flag -> w_cools_calculate_conv (tensor x) (tensor w) c i (value_at w.t_dims 3) 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left = value
           }
   =
     let ref flag = False in
@@ -303,16 +485,17 @@ module COPConv2d
     if is_not_null x_coords_array && is_not_null w_coords_array then begin
       flag <- True;
       for jj = 0 to cols - 1 do
-        invariant { sum = w_cools_calculate (tensor x) (tensor w) c i jj 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left }
+        invariant { sum = w_cools_calculate_conv (tensor x) (tensor w) c i jj 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left }
         let x_h = y_h * str_h + i * dil_h in
         let x_w = y_w * str_w + jj * dil_w in
         x_coords_array[0] <- n;
         x_coords_array[1] <- c;
         x_coords_array[2] <- x_h;
         x_coords_array[3] <- x_w;
+        ivector4 x_coords_array ;
         assert { ivector x_coords_array 4 = Cons (to_int n) (Cons (to_int c) (Cons (to_int x_h) (Cons (to_int x_w) Nil))) } ;
-        let (x_val, aux_flag) = coords_from_X_p x x_coords_array pad_top pad_left in
-        assert { aux_flag ->  x_val = coords_from_X_p (tensor x) (ivector x_coords_array 4) (to_int pad_top) (to_int pad_left) } ;
+        let (x_val, aux_flag) = coords_from_X_p_conv x x_coords_array pad_top pad_left in
+        assert { aux_flag ->  x_val = coords_from_X_p_conv (tensor x) (ivector x_coords_array 4) (to_int pad_top) (to_int pad_left) } ;
         if aux_flag then begin
           w_coords_array[0] <- m;
           w_coords_array[1] <- c;
@@ -321,19 +504,21 @@ module COPConv2d
 
           ghost
             begin
-                valid_bounds_2 w_coords_array w.t_dims 0 4;
+                valid_bounds_2_conv w_coords_array w.t_dims 0 4;
                 assert { Range.valid (ivector w_coords_array w.t_rank) (ivector w.t_dims w.t_rank) }; 
-                w_cools_split (tensor x) (tensor w) (to_int c) (to_int i) (to_int cols) 0 (to_int jj) (to_int n) (to_int m) (to_int y_h) (to_int y_w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left)
+                w_cools_split_conv (tensor x) (tensor w) (to_int c) (to_int i) (to_int cols) 0 (to_int jj) (to_int n) (to_int m) (to_int y_h) (to_int y_w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left)
             end;
 
  
           let w_coords = coffset w_coords_array w.t_dims w.t_rank in
           let w_val = w.t_data[w_coords] in
+          ivector4 w_coords_array ;
+          assert { to_int w.t_rank = 4 } ;
           assert {Cons (to_int m) (Cons (to_int c) (Cons (to_int i) (Cons (jj) Nil))) = ivector w_coords_array w.t_rank } ;
           assert { (tensor w).Tensor.data (Cons (to_int m) (Cons (to_int c) (Cons (to_int i) (Cons (jj) Nil)))) = w_val } ;
-          assert { x_val = coords_from_X_p (tensor x) (ivector x_coords_array 4) (to_int pad_top) (to_int pad_left) } ;
+          assert { x_val = coords_from_X_p_conv (tensor x) (ivector x_coords_array 4) (to_int pad_top) (to_int pad_left) } ;
           sum <- sum .+ (x_val .* w_val);
-          assert { sum = w_cools_calculate (tensor x) (tensor w) c i Int.(jj+1) 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left }
+          assert { sum = w_cools_calculate_conv (tensor x) (tensor w) c i Int.(jj+1) 0 n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left }
         end
         else begin
           flag <- False;
@@ -346,8 +531,8 @@ module COPConv2d
       flag <- False;
       (f32 0.0, flag)
     end
-
-  let w_lines_calculate (x w : ctensor) (c: int32) (n m y_h y_w: int32)  (str_h str_w :int32) (dil_h dil_w :int32) (pad_top pad_left :int32) : (float, bool)
+(* Middle sum, over the kernel rows ii, for channel c. *)
+  let w_lines_calculate_conv (x w : ctensor) (c: int32) (n m y_h y_w: int32)  (str_h str_w :int32) (dil_h dil_w :int32) (pad_top pad_left :int32) : (float, bool)
   requires { valid_tensor x }
   requires { valid_tensor w }
   requires { x.t_rank = w.t_rank = 4 }
@@ -371,20 +556,20 @@ module COPConv2d
               in_bounds (x_w - pad_left) 
             }
   ensures { let (value, flag) = result in
-            flag -> w_lines_calculate (tensor x) (tensor w) c (value_at w.t_dims 2) 0 (value_at w.t_dims 3) n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left = value
+            flag -> w_lines_calculate_conv (tensor x) (tensor w) c (value_at w.t_dims 2) 0 (value_at w.t_dims 3) n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left = value
           }
   =
   let i = w.t_dims[2] in
   let ref flag = False in
   let ref sum = (f32 0.0) in
   for ii = 0 to i - 1 do
-    invariant { sum = w_lines_calculate (tensor x) (tensor w) c ii 0 (value_at w.t_dims 3) n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left }
-    let (value, aux_flag) = w_cools_calculate x w c ii n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left in
+    invariant { sum = w_lines_calculate_conv (tensor x) (tensor w) c ii 0 (value_at w.t_dims 3) n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left }
+    let (value, aux_flag) = w_cools_calculate_conv x w c ii n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left in
     if aux_flag then begin
       flag <- True;
       ghost 
         begin
-          w_lines_split (tensor x) (tensor w) (to_int c) (to_int i) 0 (to_int ii) (to_int(value_at w.t_dims 3)) (to_int n) (to_int m) (to_int y_h) (to_int y_w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left)
+          w_lines_split_conv (tensor x) (tensor w) (to_int c) (to_int i) 0 (to_int ii) (to_int(value_at w.t_dims 3)) (to_int n) (to_int m) (to_int y_h) (to_int y_w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left)
         end;
       sum <- sum .+ value;
     end
@@ -395,8 +580,9 @@ module COPConv2d
   done;
   (sum, flag)
 
-
-let w_channels_calculate (x w : ctensor) (n m y_h y_w: int32)  (str_h str_w :int32) (dil_h dil_w :int32) (pad_top pad_left :int32) : (float, bool)
+(* Outer sum, over the input channels cc.
+   It gives the convolution sum for one output cell, without the bias. *)
+let w_channels_calculate_conv (x w : ctensor) (n m y_h y_w: int32)  (str_h str_w :int32) (dil_h dil_w :int32) (pad_top pad_left :int32) : (float, bool)
   requires { valid_tensor x }
   requires { valid_tensor w }
   requires { x.t_rank = w.t_rank = 4 }
@@ -419,15 +605,15 @@ let w_channels_calculate (x w : ctensor) (n m y_h y_w: int32)  (str_h str_w :int
               in_bounds (x_w - pad_left) 
             }
   ensures { let (value, flag) = result in
-            flag -> w_channels_calculate (tensor x) (tensor w) (to_int(value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) (to_int n) (to_int m) (to_int y_h) (to_int y_w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) = value
+            flag -> w_channels_calculate_conv (tensor x) (tensor w) (to_int(value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) (to_int n) (to_int m) (to_int y_h) (to_int y_w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) = value
           }
   =
   let c = w.t_dims[1] in
   let ref flag = False in
   let ref sum = (f32 0.0) in
   for cc = 0 to c - 1 do
-    invariant { sum = w_channels_calculate (tensor x) (tensor w) cc 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) (to_int n) (to_int m) (to_int y_h) (to_int y_w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) }
-    let (value, aux_flag) = w_lines_calculate x w cc n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left in
+    invariant { sum = w_channels_calculate_conv (tensor x) (tensor w) cc 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) (to_int n) (to_int m) (to_int y_h) (to_int y_w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) }
+    let (value, aux_flag) = w_lines_calculate_conv x w cc n m y_h y_w str_h str_w dil_h dil_w pad_top pad_left in
     if aux_flag then begin
       flag <- True;
       sum <- sum .+ value;
@@ -439,25 +625,40 @@ let w_channels_calculate (x w : ctensor) (n m y_h y_w: int32)  (str_h str_w :int
   done;
   (sum, flag)
 
-
-let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32) 
+(* Main C function: Conv2d of x with kernel w and bias b, result in r.
+   r must already have the output shape.
+   Four loops: batch nn, output channel mm, row y_hh, column y_ww.
+   Each cell is the channel sum plus the bias b[mm]. *)
+let cconv (x w b r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32) 
              (pad_top pad_left pad_bottom pad_right : int32) : bool
 
   requires { valid_tensor x}
   requires { valid_tensor w}
+  requires { valid_tensor b}
   requires { valid_tensor r}
+  (* The bias is a 1-D tensor with one value per output channel. *)
+  requires { b.t_rank = 1 }                                          
+  requires { value_at b.t_dims 0 = value_at w.t_dims 0 }             (* [E_CONV_REAL_CONSTR_B_0010] *)
+  requires { length (tensor b).dims = 1 }
+  requires { get_dim (tensor b).dims 0 = get_dim (tensor w).dims 0 }
+  (* X, W and Y have rank 4. *)
   requires { x.t_rank = w.t_rank = r.t_rank = 4 }
-  requires { ivector r.t_dims r.t_rank = convDims (tensor x) (tensor w) str_h str_w dil_h dil_w pad_top pad_left pad_bottom pad_right }
+  (* r has the shape of Y. *)
+  requires { ivector r.t_dims r.t_rank = convDims_conv (tensor x) (tensor w) str_h str_w dil_h dil_w pad_top pad_left pad_bottom pad_right }
+  (* Strides and dilations are positive. Pads are not negative. *)
   requires { str_h > 0 /\ str_w > 0 }
   requires { pad_top >= 0 /\ pad_left >= 0 /\ pad_bottom >= 0 /\ pad_right >= 0 }
   requires { dil_h > 0 /\ dil_w > 0 }
   requires { length (tensor x).dims = 4 }
+  requires { positive (tensor x).dims }
+  requires { positive (tensor w).dims }
   requires { get_dim (tensor x).dims 1 = get_dim (tensor w).dims 1 }
   requires { length (tensor w).dims = 4 }
-  requires { let y_shape = convDims (tensor x) (tensor w) str_h str_w dil_h dil_w pad_top pad_left pad_bottom pad_right in
+  (* The output has at least one row and one column. *)
+  requires { let y_shape = convDims_conv (tensor x) (tensor w) str_h str_w dil_h dil_w pad_top pad_left pad_bottom pad_right in
               get_dim y_shape 2 > 0 /\ get_dim y_shape 3 > 0
            }
-
+ (* No int32 overflow in the index computations below. *)
   requires { forall ii:int. 0 <= ii < value_at w.t_dims 2 -> in_bounds (ii * dil_h) }
   requires { forall y_h: int. 0 <= y_h < value_at r.t_dims 2 -> in_bounds (y_h * str_h) }
   requires { forall ii y_h:int. 0 <= ii < value_at w.t_dims 2 /\ 0 <= y_h < value_at r.t_dims 2 -> in_bounds (y_h * str_h + ii * dil_h) }
@@ -474,10 +675,10 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
               let x_w = y_w * str_w + jj * dil_w in
               in_bounds (x_w - pad_left) 
             }
-
+  (* Each output channel has a kernel in W. *)
   requires { forall mm:int. 0 <= mm < value_at r.t_dims 1 -> mm < value_at w.t_dims 0 }
-
-  ensures { result -> tensor r = conv (tensor x) (tensor w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) (to_int pad_bottom) (to_int pad_right) }
+(* If the result is true, r is exactly the abstract conv. *)
+  ensures { result -> tensor r = conv (tensor x) (tensor w) (tensor b) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) (to_int pad_bottom) (to_int pad_right) }
   
   =
     let n = r.t_dims[0] in
@@ -485,7 +686,11 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
     let y_h = r.t_dims[2] in
     let y_w = r.t_dims[3] in
     let r_coords_array = malloc (to_uint32 4) in
-    if is_not_null r_coords_array then begin
+    let b_coords_array = malloc (to_uint32 1) in
+    if is_not_null r_coords_array && is_not_null b_coords_array then begin
+    (* Loop invariants (nn, mm, y_hh, y_ww):
+         every cell already written equals conv_cell,
+         and the coords array holds the coords of the outer loops. *)
       for nn = 0 to n - 1 do
         invariant { 
           forall nn_: int. 0 <= nn_ < nn ->
@@ -495,7 +700,7 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                   let coords = Cons (nn_) (Cons (mm) (Cons yy_hh (Cons yy_ww Nil)) ) in
                   let dims = ivector r.t_dims r.t_rank in
                   let off = CFlat.offset coords dims in
-                  value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn_ mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                  value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn_ mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                 )
               )
             )
@@ -511,7 +716,7 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                     let coords = Cons (nn_) (Cons (mm) (Cons yy_hh (Cons yy_ww Nil)) ) in
                     let dims = ivector r.t_dims r.t_rank in
                     let off = CFlat.offset coords dims in
-                    value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn_ mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                    value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn_ mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                   )
                 )
               )
@@ -523,11 +728,12 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                   let coords = Cons (nn) (Cons (mm_) (Cons yy_hh (Cons yy_ww Nil)) ) in
                   let dims = ivector r.t_dims r.t_rank in
                   let off = CFlat.offset coords dims in
-                  value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm_ yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                  value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm_ yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                 )
               )
           }
           r_coords_array[1] <- mm;
+          b_coords_array[0] <- mm;
           for y_hh = 0 to y_h - 1 do
             invariant { value_at r_coords_array 0 = nn /\ value_at r_coords_array 1 = mm }
             invariant { 
@@ -538,7 +744,7 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                       let coords = Cons (nn_) (Cons (mm) (Cons yy_hh (Cons yy_ww Nil)) ) in
                       let dims = ivector r.t_dims r.t_rank in
                       let off = CFlat.offset coords dims in
-                      value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn_ mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                      value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn_ mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                     )
                   )
                 )
@@ -550,7 +756,7 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                     let coords = Cons (nn) (Cons (mm_) (Cons yy_hh (Cons yy_ww Nil)) ) in
                     let dims = ivector r.t_dims r.t_rank in
                     let off = CFlat.offset coords dims in
-                    value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm_ yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                    value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm_ yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                   )
                 )
             }
@@ -560,7 +766,7 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                   let coords = Cons (nn) (Cons (mm) (Cons yy_hh (Cons yy_ww Nil)) ) in
                   let dims = ivector r.t_dims r.t_rank in
                   let off = CFlat.offset coords dims in
-                  value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                  value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                 )
             
             }
@@ -575,7 +781,7 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                         let coords = Cons (nn_) (Cons (mm) (Cons yy_hh (Cons yy_ww Nil)) ) in
                         let dims = ivector r.t_dims r.t_rank in
                         let off = CFlat.offset coords dims in
-                        value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn_ mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                        value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn_ mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                       )
                     )
                   )
@@ -587,7 +793,7 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                       let coords = Cons (nn) (Cons (mm_) (Cons yy_hh (Cons yy_ww Nil)) ) in
                       let dims = ivector r.t_dims r.t_rank in
                       let off = CFlat.offset coords dims in
-                      value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm_ yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                      value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm_ yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                     )
                   )
               }
@@ -597,7 +803,7 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                     let coords = Cons (nn) (Cons (mm) (Cons yy_hh (Cons yy_ww Nil)) ) in
                     let dims = ivector r.t_dims r.t_rank in
                     let off = CFlat.offset coords dims in
-                    value_at r.t_data off = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
+                    value_at r.t_data off = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm yy_hh yy_ww str_h str_w dil_h dil_w pad_top pad_left
                   )
               }
               invariant {
@@ -605,18 +811,44 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
                   let coords = Cons (nn) (Cons (mm) (Cons (y_hh) (Cons yy_ww Nil))) in
                   let dims = ivector r.t_dims r.t_rank in
                   let off = CFlat.offset coords dims in
-                  (value_at r.t_data off) = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) ( nn) ( mm) ( y_hh) yy_ww ( str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left)
+                  (value_at r.t_data off) = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) ( nn) ( mm) ( y_hh) yy_ww ( str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left)
               }
               r_coords_array[3] <- y_ww;
-              let (value, flag) = w_channels_calculate x w nn mm y_hh y_ww str_h str_w dil_h dil_w pad_top pad_left in
+              (* Proof: the current index is valid for the shape of r. *)
+              (*proof*)
+              ivector4 r_coords_array ;
+              ivector4 r.t_dims ;
+              assert { to_int r.t_rank = 4 } ;
+              assert { ivector r.t_dims r.t_rank = Cons (to_int n) (Cons (to_int m) (Cons (to_int y_h) (Cons (to_int y_w) Nil))) } ;
+              valid4_arr r_coords_array r.t_dims ;
+              assert { Range.valid (ivector r_coords_array r.t_rank) (ivector r.t_dims r.t_rank) } ;
+              valid4_all (to_int n) (to_int m) (to_int y_h) (to_int y_w) ;
+              (*qed*)
+              (* Compute the sum for this cell. *)
+              let (value, flag) = w_channels_calculate_conv x w nn mm y_hh y_ww str_h str_w dil_h dil_w pad_top pad_left in
               if flag then begin
+                (* read the bias B[mm] *)
+                ghost
+                  begin
+                    valid_bounds_2_conv b_coords_array b.t_dims 0 1;
+                    assert { Range.valid (ivector b_coords_array b.t_rank) (ivector b.t_dims b.t_rank) }
+                  end;
+                let b_coords = coffset b_coords_array b.t_dims b.t_rank in
+                let b_val = b.t_data[b_coords] in
+                ivector1 b_coords_array ;
+                assert { to_int b.t_rank = 1 } ;
+                assert { ivector b_coords_array b.t_rank = Cons mm Nil } ;
+                assert { (tensor b).Tensor.data (Cons mm Nil) = b_val } ;
+                 (* Write sum + bias in r.
+                   The asserts below show the write keeps earlier cells unchanged:
+                   their offsets differ from this offset. *)
                 let r_coords = coffset r_coords_array r.t_dims r.t_rank in
-                r.t_data[r_coords] <- value;
+                r.t_data[r_coords] <- value .+ b_val;
                 
                 assert { ivector r_coords_array r.t_rank = Cons ( nn) (Cons ( mm) (Cons ( y_hh) (Cons ( y_ww) Nil))) } ;
-                assert { value = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm y_hh y_ww str_h str_w dil_h dil_w pad_top pad_left } ;
+                assert { value .+ b_val = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm y_hh y_ww str_h str_w dil_h dil_w pad_top pad_left } ;
                 assert { let r_coords = CFlat.offset (ivector r_coords_array r.t_rank) (ivector r.t_dims r.t_rank) in
-                         value_at r.t_data r_coords = w_channels_calculate (tensor x) (tensor w) (to_int (value_at w.t_dims 1)) 0 (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm y_hh y_ww str_h str_w dil_h dil_w pad_top pad_left };
+                         value_at r.t_data r_coords = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int(value_at w.t_dims 2)) (to_int(value_at w.t_dims 3)) nn mm y_hh y_ww str_h str_w dil_h dil_w pad_top pad_left };
                 
 
                 assert { forall yy_ww. 0 <= yy_ww < y_ww -> 
@@ -752,7 +984,30 @@ let cconv (x w r : ctensor) (str_h str_w : int32) (dil_h dil_w : int32)
           done;
         done;
       done;
-    assert { tensor r == conv (tensor x) (tensor w) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) (to_int pad_bottom) (to_int pad_right) } ;
+      (* Final proof: every cell of r equals the abstract conv,
+       so the tensors are equal. *)
+    (*proof*)
+    ivector4 r.t_dims ;
+    assert { to_int r.t_rank = 4 } ;
+    assert { to_int w.t_rank = 4 } ;
+    assert { ivector r.t_dims r.t_rank = Cons (to_int n) (Cons (to_int m) (Cons (to_int y_h) (Cons (to_int y_w) Nil))) } ;
+    ivector_get_dim_value_at_conv w.t_dims 4 1 ;
+    ivector_get_dim_value_at_conv w.t_dims 4 2 ;
+    ivector_get_dim_value_at_conv w.t_dims 4 3 ;
+    valid4_inv (to_int n) (to_int m) (to_int y_h) (to_int y_w) ;
+    valid_shape4 (to_int n) (to_int m) (to_int y_h) (to_int y_w) ;
+    dconv_cell_all_conv (tensor x) (tensor w) (tensor b) (ivector r.t_dims 4) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) ;
+    assert { forall ka kb kc kd. Range.valid (Cons ka (Cons kb (Cons kc (Cons kd Nil)))) (ivector r.t_dims r.t_rank) ->
+        value_at r.t_data (CFlat.offset (Cons ka (Cons kb (Cons kc (Cons kd Nil)))) (ivector r.t_dims r.t_rank))
+        = conv_cell (tensor x) (tensor w) (tensor b) (to_int (value_at w.t_dims 1)) (to_int (value_at w.t_dims 2)) (to_int (value_at w.t_dims 3)) ka kb kc kd (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) } ;
+    assert { forall ks. Range.valid ks (ivector r.t_dims r.t_rank) ->
+        exists ka kb kc kd. ks = Cons ka (Cons kb (Cons kc (Cons kd Nil))) } ;
+    assert { forall ks. Range.valid ks (ivector r.t_dims r.t_rank) ->
+        Tensor.data (tensor r) ks
+        = Tensor.data (conv (tensor x) (tensor w) (tensor b) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) (to_int pad_bottom) (to_int pad_right)) ks } ;
+    assert { (tensor r).Tensor.background = 0.0 /\ (tensor x).Tensor.background = 0.0 } ;
+    (*qed*)
+    assert { tensor r == conv (tensor x) (tensor w) (tensor b) (to_int str_h) (to_int str_w) (to_int dil_h) (to_int dil_w) (to_int pad_top) (to_int pad_left) (to_int pad_bottom) (to_int pad_right) } ;
     true
     end
     else

@@ -1,3 +1,14 @@
+(** # OP-Add Tensor Operation (abstract specification, type real)
+
+    Operator Add adds two tensors a and b element-wise:
+    for any valid tensor index ks, result[ks] = a[ks] + b[ks].
+
+    Structure:
+      1. [OPAdd]: the math meaning.
+      2. [CTensorAdd]: the C implementation and its proof.
+ *)
+
+(** The math meaning of Add. *)
 module OPAdd
   use tensor.tensor.Tensor
   use int.Int
@@ -5,6 +16,10 @@ module OPAdd
   use tensor.std.Cfloat
   use tensor.tensor.Range
 
+ (** [E_ADD_REAL_FUNC_0010]
+      Data of the result: for any valid index ks, C[ks] = A[ks] + B[ks].
+      Outside the valid indexes, the background of a is returned.
+  *)
    let ghost function dadd (a b : tensor real) : data real
     = fun ks -> 
         if valid ks a.dims then
@@ -12,10 +27,15 @@ module OPAdd
         else
           a.background
   
-
+(** Operator Add on real tensors: a tensor with the shape of a whose
+      data is the element-wise sum of a and b. *)
   let ghost function opadd (a b : tensor real) : tensor real
+   (* [E_ADD_REAL_CONSTR_A_0010] [E_ADD_REAL_CONSTR_B_0010]
+       Shape consistency: A and B have the same shape *)
     requires { a ~= b }
+    (* [E_ADD_REAL_CONSTR_C_0010] Shape consistency: C has the shape of A *)
     ensures { result ~= a }
+    (* [E_ADD_REAL_FUNC_0010] C[i] = A[i] + B[i] *)
     ensures { result.data = dadd a b }
     = { dims = a.dims ;
         data = dadd a b ;
@@ -23,6 +43,7 @@ module OPAdd
 
 end
 
+(** The C implementation of Add. *)
 module CTensorAdd
   use int.Int
   use tensor.std.List
@@ -34,18 +55,24 @@ module CTensorAdd
   use tensor.layout.CFlat
   use tensor.libvector.CIndex
   use ref.Ref
-  use tensor.OPAdd
+  use OPAdd
   use tensor.libtensor.CTensor
 
+(** Add [a] and [b] into [r], cell by cell.
+    The three tensors must be valid and have the same shape and background.
+    The result is the abstract operator [opadd]. *)
 let ctensor_add (a b r : ctensor) =
     requires { valid_tensor a }
     requires { valid_tensor b }
     requires { valid_tensor r }
+    (* a, b and r have the same shape and the same background. *)
     requires { tensor a ~= tensor b ~= tensor r }
     ensures { tensor r = opadd (tensor a) (tensor b) }
     (*proof*)
+    (* Total number of values. *)
     let m = cdim_size r.t_dims r.t_rank in
     for i = 0 to m-1 do
+      (* Each cell before i already holds the sum. *)
       invariant { forall k.
         0 <= k < i ->
           value_at r.t_data k =
@@ -54,9 +81,9 @@ let ctensor_add (a b r : ctensor) =
       r.t_data[i] <- a.t_data[i] .+ b.t_data[i]
     done
     ;
+    (* Lift the loop invariant to the abstract tensors. *)
     assert { tensor r == opadd (tensor a) (tensor b) }
     (*qed*)
 
 
     end
-

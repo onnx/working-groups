@@ -8,10 +8,10 @@ module tensor.std.Clib
 end
 
 module tensor.std.Cfloat
-  syntax type float    "double"
+  syntax type float    "float"
   syntax val zero      "0.0"
   syntax val one       "1.0"
-  syntax val f32       "(double) %1"
+  syntax val f32       "(float) %1"
   syntax val f64       "(double) %1"
   syntax val ( .+ )    "%1 + %2" prec 8 8 7
   syntax val ( .- )    "%1 - %2" prec 8 8 7
