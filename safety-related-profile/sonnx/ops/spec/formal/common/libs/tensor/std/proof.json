@@ -9,6 +9,7 @@
       "one": { "tactic": "split_vc", "children": [] },
       "zero": { "tactic": "split_vc", "children": [] }
     },
+    "Cint": { "mixfix []": { "prover": "alt-ergo@2.5.4", "time": 0.015 } },
     "Clib": {
       "mixfix []": { "prover": "alt-ergo@2.5.4", "time": 0.011 },
       "mixfix []<-": { "prover": "alt-ergo@2.5.4", "time": 0.015 },
@@ -19,6 +20,7 @@
     },
     "Int": {
       "euclide": { "prover": "alt-ergo@2.5.4", "time": 0.047 },
+      "get_dim": { "prover": "alt-ergo@2.5.4", "time": 0.023 },
       "mult_bound": { "prover": "z3@4.13.4", "time": 0.006 }
     },
     "List": { "map_concat": { "prover": "alt-ergo@2.5.4", "time": 0.018 } }

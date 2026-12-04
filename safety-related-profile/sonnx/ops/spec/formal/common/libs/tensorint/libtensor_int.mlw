@@ -1,3 +1,24 @@
+(** # C tensors of integers
+
+    This file is the integer version of [CTensor] (see libtensor.mlw).
+    It has four modules, one per integer type:
+    - [CTensorInt8]: signed 8-bit,
+    - [CTensorUInt8]: unsigned 8-bit,
+    - [CTensorInt32]: signed 32-bit,
+    - [CTensorUInt32]: unsigned 32-bit.
+
+    The four modules have the same structure.
+    Only the element type and the wrap function change.
+    The first module is documented in full.
+    The others only note what differs.
+
+    Each module has:
+    - a C tensor type (rank, dimensions, data),
+    - a logical view of it as an abstract tensor of [int],
+    - create, clear, reset and add functions, with proofs.
+*)
+
+(** ## Signed 8-bit tensors *)
 module CTensorInt8
 
   use tensorint.mint.WInt8
@@ -10,11 +31,21 @@ module CTensorInt8
   use tensor.layout.CFlat
   use tensor.libvector.CIndex
 
+  (** The value of a cell, as a mathematical integer. *)
   function to_int (x : WInt8.t) : int = WInt8.to_int x
+
+  (** The wrap function of this type: signed, 8 bits. *)
   function wrap (v : int) : int = WInt8.swrap v
 
+  (** ### Types *)
+
+  (** A C array of 8-bit signed integers. *)
   type carray_i8 = ptr WInt8.t
 
+  (** A tensor in C memory.
+      - [t_rank]: number of dimensions,
+      - [t_dims]: the dimensions,
+      - [t_data]: the values, flat and row-major. *)
   type ctensor_i8 = {
     t_rank : int32 ;
     t_dims : iarray ;
@@ -22,26 +53,42 @@ module CTensorInt8
   }
   type ctensor = ctensor_i8
 
+  (** ### Logical view *)
+
+  (** The dimensions as a list. *)
   function tensor_dim (t : ctensor) : list int = ivector t.t_dims t.t_rank
+
+  (** The total number of values. *)
   function tensor_size (t : ctensor) : int = vdim t.t_dims t.t_rank
+
+  (** The coordinates [k] fit inside the dimensions of [t]. *)
   predicate valid_index (k : list int) (t : ctensor) = valid k (tensor_dim t)
+
+  (** Rank 0 is the empty tensor, returned when allocation fails. *)
   predicate empty_tensor (t : ctensor) = t.t_rank = 0
 
+  (** A valid tensor has valid dimensions and a writable data array
+      big enough for all values. *)
   predicate valid_tensor (t : ctensor) =
     dimension t.t_dims t.t_rank /\
     valid_range t.t_data 0 (tensor_size t) /\
     writable t.t_data
 
+  (** Position of the coordinates [k] in the data array. *)
   function tensor_offset (k : list int) (t : ctensor) : int = offset k (tensor_dim t)
 
+  (** Value at coordinates [k]. It is 0 outside the dimensions. *)
   function tensor_value_at (k : list int) (t : ctensor) : int =
     if valid_index k t then
       to_int (value_at t.t_data (tensor_offset k t))
     else 0
 
+  (** The value function of [t], as a map from coordinates to integers. *)
   function tensor_value (t : ctensor) : list int -> int =
     fun k -> tensor_value_at k t
 
+  (** Ghost view of a valid C tensor as an abstract tensor of integers.
+      The background is 0. Used only in specifications. *)
   let ghost function tensor (t : ctensor) : tensor int
     requires { valid_tensor t }
     ensures { result.dims = tensor_dim t }
@@ -53,13 +100,21 @@ module CTensorInt8
       background = 0 ;
     }
 
+  (** ### C functions *)
+
+  (** Allocate a tensor with dimensions [ds] and rank [n].
+      The values are not set.
+      If malloc fails, the rank is 0 (empty tensor).
+      Otherwise the tensor is valid. *)
   let ctensor_create_i8 (ds : iarray) (n : int32) : ctensor
     requires { dimension ds n }
     ensures { empty_tensor result \/ valid_tensor result }
     ensures { empty_tensor result \/ result.t_rank = n }
     ensures { empty_tensor result \/ result.t_dims = ds }
     =
+    (* Compute the number of values. *)
     let m = cdim_size ds n in
+    (* Allocate the data. It may return null. *)
     let vs = malloc (to_uint32 m) in
     {
       t_rank = if is_null vs then 0 else n ;
@@ -67,28 +122,38 @@ module CTensorInt8
       t_data = vs ;
     }
 
+  (** Set every value to 0.
+      The result is the zero tensor. *)
   let ctensor_clear_i8 (r : ctensor)
     requires { valid_tensor r }
     ensures { tensor r = Tensor.zero 0 (tensor_dim r) }
     =
     let m = cdim_size r.t_dims r.t_rank in
     for i = 0 to m-1 do
+      (* All cells before i are already 0. *)
       invariant { forall k. 0 <= k < i -> to_int (value_at r.t_data k) = 0 }
       r.t_data[i] <- WInt8.czero
     done ;
     assert { tensor r == Tensor.zero 0 (tensor_dim r) }
 
+  (** Set every value to [v].
+      The result is the constant tensor. The background stays 0. *)
   let ctensor_reset_i8 (r : ctensor) (v : WInt8.t)
     requires { valid_tensor r }
     ensures { tensor r = Tensor.const (to_int v) 0 (tensor_dim r) }
     =
     let m = cdim_size r.t_dims r.t_rank in
     for i = 0 to m-1 do
+      (* All cells before i are already v. *)
       invariant { forall k. 0 <= k < i -> to_int (value_at r.t_data k) = to_int v }
       r.t_data[i] <- v
     done ;
     assert { tensor r == Tensor.const (to_int v) 0 (tensor_dim r) }
 
+  (** Element-wise addition with hardware wrap-around.
+      Each result cell is the wrapped sum of the two input cells.
+      The three tensors must have the same dimensions.
+      [r] may be the same tensor as [a] or [b]. *)
   (* Element-wise addition with hardware wrap-around *)
   let ctensor_add_i8 (a b r : ctensor)
     requires { valid_tensor a /\ valid_tensor b /\ valid_tensor r }
@@ -101,6 +166,7 @@ module CTensorInt8
     =
     let m = cdim_size r.t_dims r.t_rank in
     for i = 0 to m-1 do
+      (* Each cell before i is the wrapped sum of the inputs. *)
       invariant {
         forall k. 0 <= k < i ->
           to_int (value_at r.t_data k)
@@ -111,6 +177,9 @@ module CTensorInt8
 
 end
 
+(** ## Unsigned 8-bit tensors
+    Same as [CTensorInt8].
+    The element type is [WUInt8.t] and the wrap function is [uwrap]. *)
 module CTensorUInt8
 
   use tensorint.mint.WUInt8
@@ -123,11 +192,16 @@ module CTensorUInt8
   use tensor.layout.CFlat
   use tensor.libvector.CIndex
 
+  (** The value of a cell, as a mathematical integer. *)
   function to_int (x : WUInt8.t) : int = WUInt8.to_int x
+
+  (** The wrap function of this type: unsigned, 8 bits. *)
   function wrap (v : int) : int = WUInt8.uwrap v
 
+  (** A C array of 8-bit unsigned integers. *)
   type carray_ui8 = ptr WUInt8.t
 
+  (** A tensor in C memory: rank, dimensions, flat data. *)
   type ctensor_ui8 = {
     t_rank : int32 ;
     t_dims : iarray ;
@@ -135,26 +209,38 @@ module CTensorUInt8
   }
   type ctensor = ctensor_ui8
 
+  (** The dimensions as a list. *)
   function tensor_dim (t : ctensor) : list int = ivector t.t_dims t.t_rank
+
+  (** The total number of values. *)
   function tensor_size (t : ctensor) : int = vdim t.t_dims t.t_rank
+
+  (** The coordinates [k] fit inside the dimensions of [t]. *)
   predicate valid_index (k : list int) (t : ctensor) = valid k (tensor_dim t)
+
+  (** Rank 0 is the empty tensor, returned when allocation fails. *)
   predicate empty_tensor (t : ctensor) = t.t_rank = 0
 
+  (** Valid dimensions, and a writable data array big enough for all values. *)
   predicate valid_tensor (t : ctensor) =
     dimension t.t_dims t.t_rank /\
     valid_range t.t_data 0 (tensor_size t) /\
     writable t.t_data
 
+  (** Position of the coordinates [k] in the data array. *)
   function tensor_offset (k : list int) (t : ctensor) : int = offset k (tensor_dim t)
 
+  (** Value at coordinates [k]. It is 0 outside the dimensions. *)
   function tensor_value_at (k : list int) (t : ctensor) : int =
     if valid_index k t then
       to_int (value_at t.t_data (tensor_offset k t))
     else 0
 
+  (** The value function of [t]. *)
   function tensor_value (t : ctensor) : list int -> int =
     fun k -> tensor_value_at k t
 
+  (** Ghost view as an abstract tensor of integers. The background is 0. *)
   let ghost function tensor (t : ctensor) : tensor int
     requires { valid_tensor t }
     ensures { result.dims = tensor_dim t }
@@ -166,6 +252,7 @@ module CTensorUInt8
       background = 0 ;
     }
 
+  (** Allocate a tensor. Rank 0 if malloc fails. *)
   let ctensor_create_ui8 (ds : iarray) (n : int32) : ctensor
     requires { dimension ds n }
     ensures { empty_tensor result \/ valid_tensor result }
@@ -180,6 +267,7 @@ module CTensorUInt8
       t_data = vs ;
     }
 
+  (** Set every value to 0. *)
   let ctensor_clear_ui8 (r : ctensor)
     requires { valid_tensor r }
     ensures { tensor r = Tensor.zero 0 (tensor_dim r) }
@@ -191,6 +279,7 @@ module CTensorUInt8
     done ;
     assert { tensor r == Tensor.zero 0 (tensor_dim r) }
 
+  (** Set every value to [v]. *)
   let ctensor_reset_ui8 (r : ctensor) (v : WUInt8.t)
     requires { valid_tensor r }
     ensures { tensor r = Tensor.const (to_int v) 0 (tensor_dim r) }
@@ -202,6 +291,7 @@ module CTensorUInt8
     done ;
     assert { tensor r == Tensor.const (to_int v) 0 (tensor_dim r) }
 
+  (** Element-wise addition, wrapped to 0..255. *)
   (* Element-wise addition with hardware wrap-around *)
   let ctensor_add_ui8 (a b r : ctensor)
     requires { valid_tensor a /\ valid_tensor b /\ valid_tensor r }
@@ -224,6 +314,9 @@ module CTensorUInt8
 
 end
 
+(** ## Signed 32-bit tensors
+    Same as [CTensorInt8].
+    The element type is [WInt32.t] and the wrap function is [swrap]. *)
 module CTensorInt32
 
   use tensorint.mint.WInt32
@@ -236,11 +329,16 @@ module CTensorInt32
   use tensor.layout.CFlat
   use tensor.libvector.CIndex
 
+  (** The value of a cell, as a mathematical integer. *)
   function to_int (x : WInt32.t) : int = WInt32.to_int x
+
+  (** The wrap function of this type: signed, 32 bits. *)
   function wrap (v : int) : int = WInt32.swrap v
 
+  (** A C array of 32-bit signed integers. *)
   type carray_i32 = ptr WInt32.t
 
+  (** A tensor in C memory: rank, dimensions, flat data. *)
   type ctensor_i32 = {
     t_rank : int32 ;
     t_dims : iarray ;
@@ -248,26 +346,38 @@ module CTensorInt32
   }
   type ctensor = ctensor_i32
 
+  (** The dimensions as a list. *)
   function tensor_dim (t : ctensor) : list int = ivector t.t_dims t.t_rank
+
+  (** The total number of values. *)
   function tensor_size (t : ctensor) : int = vdim t.t_dims t.t_rank
+
+  (** The coordinates [k] fit inside the dimensions of [t]. *)
   predicate valid_index (k : list int) (t : ctensor) = valid k (tensor_dim t)
+
+  (** Rank 0 is the empty tensor, returned when allocation fails. *)
   predicate empty_tensor (t : ctensor) = t.t_rank = 0
 
+  (** Valid dimensions, and a writable data array big enough for all values. *)
   predicate valid_tensor (t : ctensor) =
     dimension t.t_dims t.t_rank /\
     valid_range t.t_data 0 (tensor_size t) /\
     writable t.t_data
 
+  (** Position of the coordinates [k] in the data array. *)
   function tensor_offset (k : list int) (t : ctensor) : int = offset k (tensor_dim t)
 
+  (** Value at coordinates [k]. It is 0 outside the dimensions. *)
   function tensor_value_at (k : list int) (t : ctensor) : int =
     if valid_index k t then
       to_int (value_at t.t_data (tensor_offset k t))
     else 0
 
+  (** The value function of [t]. *)
   function tensor_value (t : ctensor) : list int -> int =
     fun k -> tensor_value_at k t
 
+  (** Ghost view as an abstract tensor of integers. The background is 0. *)
   let ghost function tensor (t : ctensor) : tensor int
     requires { valid_tensor t }
     ensures { result.dims = tensor_dim t }
@@ -279,6 +389,7 @@ module CTensorInt32
       background = 0 ;
     }
 
+  (** Allocate a tensor. Rank 0 if malloc fails. *)
   let ctensor_create_i32 (ds : iarray) (n : int32) : ctensor
     requires { dimension ds n }
     ensures { empty_tensor result \/ valid_tensor result }
@@ -293,6 +404,7 @@ module CTensorInt32
       t_data = vs ;
     }
 
+  (** Set every value to 0. *)
   let ctensor_clear_i32 (r : ctensor)
     requires { valid_tensor r }
     ensures { tensor r = Tensor.zero 0 (tensor_dim r) }
@@ -304,6 +416,7 @@ module CTensorInt32
     done ;
     assert { tensor r == Tensor.zero 0 (tensor_dim r) }
 
+  (** Set every value to [v]. *)
   let ctensor_reset_i32 (r : ctensor) (v : WInt32.t)
     requires { valid_tensor r }
     ensures { tensor r = Tensor.const (to_int v) 0 (tensor_dim r) }
@@ -316,6 +429,7 @@ module CTensorInt32
     assert { tensor r == Tensor.const (to_int v) 0 (tensor_dim r) }
 
  
+  (** Element-wise addition, wrapped to the signed 32-bit range. *)
   let ctensor_add_i32 (a b r : ctensor)
     requires { valid_tensor a /\ valid_tensor b /\ valid_tensor r }
     requires { tensor_dim a = tensor_dim b }
@@ -337,6 +451,9 @@ module CTensorInt32
 
 end
 
+(** ## Unsigned 32-bit tensors
+    Same as [CTensorInt8].
+    The element type is [WUInt32.t] and the wrap function is [uwrap]. *)
 module CTensorUInt32
 
   use tensorint.mint.WUInt32
@@ -349,11 +466,16 @@ module CTensorUInt32
   use tensor.layout.CFlat
   use tensor.libvector.CIndex
 
+  (** The value of a cell, as a mathematical integer. *)
   function to_int (x : WUInt32.t) : int = WUInt32.to_int x
+
+  (** The wrap function of this type: unsigned, 32 bits. *)
   function wrap (v : int) : int = WUInt32.uwrap v
 
+  (** A C array of 32-bit unsigned integers. *)
   type carray_ui32 = ptr WUInt32.t
 
+  (** A tensor in C memory: rank, dimensions, flat data. *)
   type ctensor_ui32 = {
     t_rank : int32 ;
     t_dims : iarray ;
@@ -361,26 +483,38 @@ module CTensorUInt32
   }
   type ctensor = ctensor_ui32
 
+  (** The dimensions as a list. *)
   function tensor_dim (t : ctensor) : list int = ivector t.t_dims t.t_rank
+
+  (** The total number of values. *)
   function tensor_size (t : ctensor) : int = vdim t.t_dims t.t_rank
+
+  (** The coordinates [k] fit inside the dimensions of [t]. *)
   predicate valid_index (k : list int) (t : ctensor) = valid k (tensor_dim t)
+
+  (** Rank 0 is the empty tensor, returned when allocation fails. *)
   predicate empty_tensor (t : ctensor) = t.t_rank = 0
 
+  (** Valid dimensions, and a writable data array big enough for all values. *)
   predicate valid_tensor (t : ctensor) =
     dimension t.t_dims t.t_rank /\
     valid_range t.t_data 0 (tensor_size t) /\
     writable t.t_data
 
+  (** Position of the coordinates [k] in the data array. *)
   function tensor_offset (k : list int) (t : ctensor) : int = offset k (tensor_dim t)
 
+  (** Value at coordinates [k]. It is 0 outside the dimensions. *)
   function tensor_value_at (k : list int) (t : ctensor) : int =
     if valid_index k t then
       to_int (value_at t.t_data (tensor_offset k t))
     else 0
 
+  (** The value function of [t]. *)
   function tensor_value (t : ctensor) : list int -> int =
     fun k -> tensor_value_at k t
 
+  (** Ghost view as an abstract tensor of integers. The background is 0. *)
   let ghost function tensor (t : ctensor) : tensor int
     requires { valid_tensor t }
     ensures { result.dims = tensor_dim t }
@@ -392,6 +526,7 @@ module CTensorUInt32
       background = 0 ;
     }
 
+  (** Allocate a tensor. Rank 0 if malloc fails. *)
   let ctensor_create_ui32 (ds : iarray) (n : int32) : ctensor
     requires { dimension ds n }
     ensures { empty_tensor result \/ valid_tensor result }
@@ -406,6 +541,7 @@ module CTensorUInt32
       t_data = vs ;
     }
 
+  (** Set every value to 0. *)
   let ctensor_clear_ui32 (r : ctensor)
     requires { valid_tensor r }
     ensures { tensor r = Tensor.zero 0 (tensor_dim r) }
@@ -417,6 +553,7 @@ module CTensorUInt32
     done ;
     assert { tensor r == Tensor.zero 0 (tensor_dim r) }
 
+  (** Set every value to [v]. *)
   let ctensor_reset_ui32 (r : ctensor) (v : WUInt32.t)
     requires { valid_tensor r }
     ensures { tensor r = Tensor.const (to_int v) 0 (tensor_dim r) }
@@ -428,6 +565,7 @@ module CTensorUInt32
     done ;
     assert { tensor r == Tensor.const (to_int v) 0 (tensor_dim r) }
 
+  (** Element-wise addition, wrapped to the unsigned 32-bit range. *)
   let ctensor_add_ui32 (a b r : ctensor)
     requires { valid_tensor a /\ valid_tensor b /\ valid_tensor r }
     requires { tensor_dim a = tensor_dim b }

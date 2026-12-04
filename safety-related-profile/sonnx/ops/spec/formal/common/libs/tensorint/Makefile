@@ -25,7 +25,7 @@ doc:
 	@rm -fr html
 	@why3find doc *.mlw -t "Tensor Library" -o $(DOC_DIR)
 
-EXTRACT=-D c -D $(CDRIVER_DIR)/cdriver.drv -D $(CDRIVER_DIR)/tensorint.drv  -D $(CDRIVER_DIR)/libtensor.drv -L .  --modular --interface -o $(CODE_DIR)
+EXTRACT=-D c -D $(CDRIVER_DIR)/cdriver.drv -D $(CDRIVER_DIR)/tensorint.drv  -D $(CDRIVER_DIR)/libtensor.drv -L . --debug-all  --modular --interface -o $(CODE_DIR)
 
 lib:
 	@echo "------------------------------------------"

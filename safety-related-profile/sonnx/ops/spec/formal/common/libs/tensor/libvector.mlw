@@ -1,4 +1,9 @@
-(** C-Library to compute Offsets & Dimensions *)
+(** C-Library to compute Offsets & Dimensions
+
+    This file works on C arrays of 32-bit integers.
+    It is used for dimensions and for coordinates.
+    Each C function is proved to match its logical definition.
+*)
 
 module CIndex
   use tensor.std.Int
@@ -8,22 +13,34 @@ module CIndex
   use tensor.tensor.Range
   use tensor.layout.CFlat
 
+  (** A C array of 32-bit integers. *)
   type iarray = ptr int32
 
+  (** The first [n] cells of [u], as a list of mathematical integers. *)
   function ivector (u : iarray) (n : int) : list int
     = map Int32.to_int (vector u n)
 
+  (** The cells [p] to [q - 1] of [u], as a list of mathematical integers. *)
   function islice (u : iarray) (p q : int) : list int
     = map Int32.to_int (slice u p q)
 
   (** ## Dimensions *)
 
+  (** Product of the first [n] cells of [u]. *)
   function vdim (u : iarray) (n : int) : int = size (ivector u n)
+
+  (** Product of the cells [p] to [q - 1] of [u]. *)
   function sdim (u : iarray) (p q : int) : int = size (islice u p q)
 
+  (** All cells from [p] to [q - 1] are strictly positive. *)
   predicate pdim (u : iarray) (p q : int) =
     forall k. p <= k < q -> 0 < value_at u k
 
+  (** [u] holds [n] valid dimensions:
+      - [n] is not negative,
+      - the memory for [n] cells is valid,
+      - all cells are positive,
+      - the product fits in a 32-bit integer. *)
   predicate dimension (u : iarray) (n : int) =
     0 <= n /\ valid_range u 0 n /\ pdim u 0 n /\ 0 < vdim u n <= max_int32
 
@@ -35,6 +52,10 @@ module CIndex
     = if p < q then positive_pdim u (p+1) q
   (*qed*)
 
+  (** Split a product around the cell [k].
+      The product of the cells before [k], times [k] itself, times the cells
+      after [k], is the product of all cells.
+      It is used to prove that no overflow happens. *)
   let ghost sdim_split (u : iarray) (p k q : int)
   (*proof*)
     requires { p <= k < q }
@@ -43,8 +64,12 @@ module CIndex
     = assert { islice u p k ++ islice u k q = islice u p q }
   (*qed*)
 
-  (** Extracted Library *)
+  (** Extracted Library
+      The functions below are extracted to C. *)
 
+  (** Total size for [n] dimensions.
+      It multiplies all cells of [u].
+      The precondition says the product fits in an int32, so no overflow. *)
   let cdim_size (u : iarray) (n : int32): int32 =
     ensures { result = vdim u n }
     (*proof*)
@@ -54,7 +79,9 @@ module CIndex
       let ref p = 1 in
       for i = 0 to n - 1 do
         (*proof*)
+        (* p is the product of the first i dimensions. *)
         invariant { p = vdim u i }
+        (* Ghost code: prove that p * u[i] does not overflow. *)
         ghost
           begin
             ensures { 1 <= p * u[i] <= max_int32 }
@@ -70,6 +97,8 @@ module CIndex
       done ; p
     end
 
+  (** Allocate the dimensions of a 1-D tensor of length [n].
+      The result may be null if malloc fails. *)
   let cdim_create_1 (n : int32) : iarray =
     requires { 0 < n }
     ensures { is_not_null result -> vdim result 1 = n }
@@ -80,6 +109,9 @@ module CIndex
     let cd = malloc 1 in
     if is_not_null cd then cd[0] <- n ; cd
 
+  (** Allocate the dimensions of a 2-D tensor with [p] rows and [q] columns.
+      The product must fit in an int32.
+      The result may be null if malloc fails. *)
   let cdim_create_2 (p q : int32) : iarray =
     requires { 0 < p /\ 0 < q /\ p * q <= max_int32 }
     ensures { is_not_null result -> vdim result 2 = p * q }
@@ -93,6 +125,9 @@ module CIndex
 
   (** ## Coordinates *)
 
+    (** From list validity to per-cell bounds.
+        If the coordinates are valid for the dimensions,
+        then each cell [i] satisfies 0 <= ks[i] < ds[i]. *)
     let rec lemma valid_bounds (ks ds: iarray) (p q: int)
           requires { p <= q }
           requires { valid_range ks p q }
@@ -109,6 +144,10 @@ module CIndex
                 valid_bounds ks ds (p+1) q
               end
 
+    (** Flat offset of the coordinates [ks] for the dimensions [ds].
+        Both arrays have [n] cells.
+        It returns -1 if a coordinate is out of range.
+        Otherwise it returns the same value as the logical [offset]. *)
     let coffset (ks : iarray) (ds : iarray) (n : int32) : int32 =
       (*proof*)
       requires { 0 <= n }
@@ -121,15 +160,19 @@ module CIndex
         let ref p = 0 in
         for i = 0 to n - 1 do
           (*proof*)
+          (* The first i coordinates are valid, and p is their offset. *)
           invariant { valid (ivector ks i) (ivector ds i) }
           invariant { p = offset (ivector ks i) (ivector ds i) }
           (*qed*)
           let d = ds[i] in
           let k = ks[i] in
+          (* Check that the coordinate is in range. *)
           if 0 <= k && k < d then
             begin
               (*proof*)
+              (* Horner step: this is the lemma offset_push. *)
               assert { p * d + k = offset (ivector ks (i+1)) (ivector ds (i+1)) } ;
+              (* Ghost code: prove that p * d + k does not overflow. *)
               ghost
                 begin
                   ensures { Int32.in_bounds (p * d) }
@@ -144,6 +187,7 @@ module CIndex
               (*qed*)
               p <- p * d + k ;
             end
+          (* Out of range: stop and return -1. *)
           else return (-1)
         done ; p
       end
