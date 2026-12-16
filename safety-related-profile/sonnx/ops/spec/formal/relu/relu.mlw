@@ -1,0 +1,106 @@
+(** # OP-ReLU Tensor Operation (abstract specification)
+
+    Operator Relu applies the rectified linear function to a tensor x
+    element-wise: for any valid tensor index ks, result[ks] = x[ks] if
+    x[ks] >= 0, and 0 otherwise.
+
+    Structure:
+      1. [OPReLU]: the math meaning.
+      2. [CTensorReLU]: the C implementation and its proof.
+ *)
+
+(** The math meaning of ReLU. *)
+module OPReLU
+  use real.Real
+  use tensor.tensor.Tensor
+  use tensor.tensor.Range
+
+(** [E_RELU_REAL_FUNC_0010]
+      Rectified linear function on a real:
+      0 if x < 0, x otherwise. *)
+
+  let ghost function relu (x : real) : real =
+    if x < Real.(0.0) then
+      0.0
+    else
+      x
+
+  (** [E_RELU_REAL_FUNC_0010]
+      Data of the result: for any valid index ks, Y[ks] = relu (X[ks]).
+      Outside the valid indexes, the background of x is returned. *)
+  let ghost function drelu (x : tensor real) : data real
+    = fun ks ->
+      if valid ks x.dims then
+        relu (x.data ks)
+      else
+        x.background
+
+(** Operator Relu on real tensors: a tensor with the shape of x whose
+      data is the element-wise rectified linear function of x. *)
+  let ghost function oprelu (x : tensor real) : tensor real
+  (* [E_RELU_REAL_CONSTR_X_0010] [E_RELU_REAL_CONSTR_Y_0010]
+       Shape consistency: X and Y have the same shape *)
+    ensures { result.dims = x.dims }
+    ensures { result.background = x.background }
+     (* [E_RELU_REAL_FUNC_0010] Y[i] = relu (X[i]) *)
+    ensures { result.data = drelu x }
+    (*proof*)
+    = { dims = x.dims ; data = drelu x ; background = x.background }
+    (*qed*)
+
+end
+
+(** The C implementation of ReLU. *)
+module CTensorReLU
+  use tensor.std.Int
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.std.Cfloat
+  use mach.int.Int32
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+  use OPReLU
+  use tensor.layout.CFlat
+  use tensor.libvector.CIndex
+  use tensor.libtensor.CTensor
+
+(** Apply ReLU to [x] and store the result in [r], cell by cell.
+    Both tensors must be valid and have the same shape and background.
+    The result is the abstract operator [oprelu]. *)
+let ctensor_relu (x r : ctensor) =
+  (*proof*)
+  requires { valid_tensor x }
+  requires { valid_tensor r }
+  (* x and r have the same shape and the same background. *)
+  requires { tensor x ~= tensor r }
+  (*qed*)
+  ensures { tensor r = oprelu (tensor x) }
+
+  (* Total number of values. *)
+  let m = cdim_size r.t_dims r.t_rank in
+  for i = 0 to m - 1 do
+    (*proof*)
+    (* Each cell before i already holds relu of the input cell. *)
+    invariant {
+      forall k. 0 <= k < i ->
+        value_at r.t_data k =
+          if Real.(value_at x.t_data k < 0.0) then
+            0.0
+          else
+            value_at x.t_data k
+    }
+    (*qed*)
+
+    (* A negative value becomes 0. Any other value is kept. *)
+    r.t_data[i] <-
+      if Real.(x.t_data[i] .< (f32 0.0)) then
+        (f32 0.0)
+      else
+        x.t_data[i]
+  done
+
+  (*proof*)
+  (* Lift the loop invariant to the abstract tensors. *)
+  ; assert { tensor r == oprelu (tensor x) }
+  (*qed*)
+end
