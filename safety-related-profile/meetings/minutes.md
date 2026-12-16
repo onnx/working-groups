@@ -1,3 +1,54 @@
+
+# 2026/12/16
+## Participants
+*To be completed*
+## Agenda 
+- ONNX meetup
+	- Status of participation
+- Integration of SONNX results in ONNX (Andreas' proposal)
+	- Review of [PR#119](https://github.com/onnx/working-groups/pull/119/commits) and merge into main
+- emtrix standardization initiative (see Andreas' mail below)
+	- Overview of all three parts (HTML, PDF, Word):  [https://emmtrix.github.io/onnx-std-test/](https://emmtrix.github.io/onnx-std-test/ "https://emmtrix.github.io/onnx-std-test/")  
+	- Repo, comments and corrections: [https://github.com/emmtrix/onnx-std-test](https://github.com/emmtrix/onnx-std-test "https://github.com/emmtrix/onnx-std-test")  
+	- [Gaps](https://emmtrix.github.io/onnx-std-test/documents/part1/onnx-std-1.html#_fbc020bb-6bad-43a0-8ac3-1510ca9f825d) 
+- ONNX archi and SONNX collaboration (see Andreas' mail below)
+- Testing: collaboration with Christian
+- Bosch, Mathworks, and emtrix: *they seem to have a good spec...*
+- Numerical accuracy
+	- IEEE P3109
+	- ExBLAS, Reproblas
+- Transition to Lean
+- [João and Ricardo theses](https://github.com/ericjenn/working-groups/tree/ericjenn-srpwg-wg1/safety-related-profile/documents/publications)
+- Point ESA
+
+## Minutes
+(see agenda)
+
+## Action log
+### New actions
+- [ ] (161226-1, Andreas) organize a meeting to setup collaboration around Timo's initiative (inc. testing). Please use a "when2meet" (for eric: week 11/01-15/01 or 1st week of Feb.))
+- [ ] (161226-2, Eric) Orhganize a sub-wg on the question of numerical accuracy
+### Previous actions
+- [ ] (010726-2, Eric) Organize a meeting with the Operator SIG (contact: Ram)
+  - On 15/07: Issues created an set. 
+- [ ] (010726-4, Eric) Integrate Loïc's recommendations to improve traceability using the sum op in the formal spec guidelines.  
+- [ ] (0306-2, Eric) Contact the industrialists that have shown some interest in ONNX (especially those that have expressed some specific needs in [scope.md](../deliverables/scope/scope.md)).
+- [ ] (0306-3, Eric) Organize a (remote) presentation of our work to the community in Sept or Oct. 
+  - On 15/07 : prepare agenda
+- [ ] (2503-2, Eric) Consolidate a test strategy for SONNX out of the two sets of guidelines on testing.  
+  - Jean is working on the test strategy. To be discussed during Toulouse's meeting.
+  - First draft by Eric reviewed by Jean-Loup. Corrections integrated, some comments still to be processed. Consolidation with existing doc to be done.
+  - Doc reworked
+  - On 15/07 : work still in progress.
+- [ ] (1103-3, all) Inform ONNX Runtime about the problem found in their implementation (**MaxPool** and others)
+  - Use the github issue mechanism ("For feature requests or bug reports, please file a GitHub Issue"). (Note that there are 838 opened issues in total, 66 on the core runtime; maybe worth having a look to the list...)
+    - On 15/07 : 
+      - MaxPool
+      - [ ] Eric to create a list of issues encountered so far..., classify issues with respect to e.g., IEEE, corner cases related to the structure of tensors, etc. To be presented to / discussed with Xavier.
+- [ ] (1103-7) Complete tests on **Conv** as they have been done on **MaxPool** (after action 1103-2 is closed)
+- [ ] (2801-3, all) Check how NaNs are addressed in the completed operators. They shouldn't be treated as "errors". Update the guidelines accordingly.
+  - On 15/07: This is part of the larger problem of validating all spec wrt the (updated) guidelines... 
+
 # 2026/11/18
 ## Participants
 - To be completed.
