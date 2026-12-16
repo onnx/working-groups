@@ -1,0 +1,137 @@
+(* ============================================================
+   dequantize_linear.mlw (DequantizeLinear)
+
+   Same architecture as QuantizeLinear's libtensor.mlw:
+     - CTensor        : C-extractable float32 tensor (output y)
+     - CTensorInt32    : C-extractable int32 tensor (input x)
+     - OPDequantizeLinear     : pure math spec (reference truth)
+     - CTensorDequantizeLinear: C kernel + proof against the spec
+   ============================================================ *)
+
+(** The math meaning of DequantizeLinear. *)
+module OPDequantizeLinear
+  use tensor.tensor.Tensor
+  use int.Int
+  use real.Real
+  use real.FromInt
+  use tensor.tensor.Range
+  use tensorint.mint.WInt32
+
+(* [E_DEQUANTIZELINEAR_FLOAT_FUNC_0010] term -(i32), Error conditions (overflow)
+   Goal: wrap an integer into the int32 range (two's complement), so that
+   the subtraction X[i] - x_zero_point behaves like an int32 subtraction. *)
+  function wrap (v : int) : int = WInt32.swrap v
+
+(* [E_DEQUANTIZELINEAR_FLOAT_FUNC_0010] value of Y[i] for one element
+   Goal: dequantize one scalar v: float(wrap(v - zero_point)) * scale.
+   First the int32 subtraction (d), then the conversion of d to a real,
+   then the multiplication by the scale. This is the equation of the
+   informal specification, applied to one element X[i]. *)
+  function dequantize_value (v : int) (scale : real) (zero_point : int) : real =
+    let d = wrap Int.( v - zero_point ) in
+    Real.( FromInt.from_int d * scale )
+
+(* [E_DEQUANTIZELINEAR_FLOAT_FUNC_0010]
+   Goal: apply dequantize_value to every element of the data of X, so that
+   Y[i] is the dequantization of X[i] for every tensor index i. *)
+  let ghost function ddequantize (x : tensor int) (scale : real) (zero_point : int) : data real
+    = fun ks -> dequantize_value (x.data ks) scale zero_point
+
+(* [E_DEQUANTIZELINEAR_FLOAT_FUNC_0010] operator DequantizeLinear
+   Goal: define DequantizeLinear as the tensor with the same shape as X and
+   whose data is ddequantize, under the constraints of the informal
+   specification *)
+  let ghost function opdequantizelinear (x : tensor int) (scale : real) (zero_point : int) : tensor real
+    (* The scale must be strictly positive. *)
+    requires { Real.( scale > 0.0 ) }
+    ensures { result.dims = x.dims }  (* [E_DEQUANTIZELINEAR_FLOAT_CONSTR_X_0010], [E_DEQUANTIZELINEAR_FLOAT_CONSTR_Y_0010] *)
+    ensures { result.data = ddequantize x scale zero_point }  (* [E_DEQUANTIZELINEAR_FLOAT_FUNC_0010] values of Y *)
+    (* The background goes through the same function as the values. *)
+    ensures { result.background = dequantize_value x.background scale zero_point }
+    (*proof*)
+    = { dims = x.dims ;
+        data = ddequantize x scale zero_point ;
+        background = dequantize_value x.background scale zero_point }
+    (*qed*)
+
+end
+
+(** The C implementation of DequantizeLinear.
+    The input is an int32 tensor. The output is a float tensor. *)
+module CTensorDequantizeLinear
+  use int.Int
+  use real.FromInt
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.std.Cfloat
+  use mach.int.Int32
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+  use tensor.layout.CFlat
+  use tensor.libvector.CIndex
+  use ref.Ref
+  use OPDequantizeLinear
+  use tensor.libtensor.CTensor
+  use tensorint.libtensor_int.CTensorInt32
+  use tensorint.mint.WInt32
+
+  (** Models the hardware cast of a machine int32 into a float *)
+  val function int32_to_float (v : WInt32.t) : float
+    ensures { to_real result = FromInt.from_int (WInt32.to_int v) }
+
+  (** Dequantize the tensor [x] into the tensor [r].
+      - [x]: the int32 input.
+      - [scale]: a float, strictly above 0.
+      - [zero_point]: an int32.
+      - [r]: the float output, already allocated, with the same shape as [x].
+      Each output value is (x - zero_point) * scale. *)
+   let ctensor_dequantize_linear
+      (x : CTensorInt32.ctensor_i32) (scale : float) (zero_point : WInt32.t) (r : CTensor.ctensor)
+    requires { CTensorInt32.valid_tensor x }
+    requires { CTensor.valid_tensor r }
+    (* Same shape for input and output. *)
+    requires { CTensorInt32.tensor_dim x = CTensor.tensor_dim r }
+    requires { Cfloat.zero .< scale }
+    (* The result has the shape of the abstract operator. *)
+    ensures  {
+      CTensor.tensor r
+        ~ opdequantizelinear (CTensorInt32.tensor x) (to_real scale) (WInt32.to_int zero_point)
+    }
+    (* The result has the values of the abstract operator. *)
+    ensures  {
+      forall k. valid k (CTensor.tensor_dim r) ->
+        (CTensor.tensor r) k
+          = (opdequantizelinear (CTensorInt32.tensor x) (to_real scale) (WInt32.to_int zero_point)) k
+    }
+    (*proof*)
+    =
+    (* Total number of values. *)
+    let m = cdim_size r.CTensor.t_dims r.CTensor.t_rank in
+    for i = 0 to m-1 do
+      (* Each cell before i already holds the dequantized value. *)
+      invariant { forall k.
+        0 <= k < i ->
+          value_at r.CTensor.t_data k
+            = dequantize_value
+                (WInt32.to_int (value_at x.CTensorInt32.t_data k))
+                (to_real scale)
+                (WInt32.to_int zero_point)
+      }
+      (* Step 1: subtract the zero point, with wrap-around. *)
+      let d = WInt32.( x.CTensorInt32.t_data[i] .-. zero_point ) in
+      (* Step 2: convert to float, then multiply by the scale. *)
+      r.CTensor.t_data[i] <- int32_to_float d .* scale
+    done
+    ;
+    (* Lift the loop invariant to the abstract tensors. *)
+    let ghost tr = CTensor.tensor r in
+    let ghost tx = CTensorInt32.tensor x in
+    let ghost ty = opdequantizelinear tx (to_real scale) (WInt32.to_int zero_point) in
+    assert { tr ~ ty }
+    ;
+    assert {
+      forall k. valid k (CTensor.tensor_dim r) -> tr k = ty k
+    }
+    (*qed*)
+
+end

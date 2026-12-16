@@ -1,0 +1,373 @@
+(** # Wrap-around integers
+
+    C integers wrap around when they overflow.
+    For example, an 8-bit unsigned value goes from 255 back to 0.
+    This file models that behavior in logic.
+
+    It has:
+    - a theory [Wrap]: the math of wrapping,
+    - two range types: [Int8] and [UInt8],
+    - four modules with wrapping operators: [WInt8], [WUInt8], [WInt32], [WUInt32].
+*)
+
+(** ## The math of wrapping
+
+    The theory is generic in the number of bits.
+    Each type module below picks its own number of bits. *)
+theory Wrap
+
+  use int.Int
+  use int.Power
+  use int.EuclideanDivision
+
+  (** Number of bits. It is set when the theory is cloned. *)
+  constant bits : int
+  axiom bits_pos : bits > 0
+
+  (** Number of distinct values: 2 to the power of [bits]. *)
+  constant modulus : int = power 2 bits
+
+  (** ### Wrap functions *)
+
+  (* unsigned representative in [0, 2^bits) *)
+  (** Unsigned wrap.
+      It is the remainder of [v] divided by [modulus]. *)
+  function uwrap (v : int) : int = mod v modulus
+
+  (* signed representative in [-2^(bits-1), 2^(bits-1)) *)
+  (** Signed wrap (two complement).
+      Take the unsigned value.
+      If it is in the upper half, subtract [modulus]. *)
+  function swrap (v : int) : int =
+    let m = uwrap v in
+    if m < div modulus 2 then m else m - modulus
+
+  (** ### Basic facts *)
+
+  (** The modulus is positive. *)
+  lemma modulus_pos :
+    0 < modulus
+
+  (** [uwrap] always gives a value in [0, modulus). *)
+  lemma uwrap_bounds :
+    forall v : int. 0 <= uwrap v < modulus
+
+  (** [swrap] always gives a value in [-modulus/2, modulus/2). *)
+  lemma swrap_bounds :
+    forall v : int. - (div modulus 2) <= swrap v < div modulus 2
+
+  (** A value already in range is not changed by [uwrap]. *)
+  lemma uwrap_id :
+    forall v : int. 0 <= v < modulus -> uwrap v = v
+
+  (** Wrapped addition is commutative. *)
+  lemma uwrap_comm :
+    forall a b : int. uwrap (a + b) = uwrap (b + a)
+
+  (** ### Proved lemmas *)
+
+  (** Unicity of the division by [modulus].
+      If a = modulus * q + r with r in [0, modulus),
+      then q is the quotient and r is the remainder.
+      The proof is by contradiction: a different q would make r too big. *)
+  let lemma div_mod_unique (a q r : int)
+    requires { 0 <= r < modulus }
+    requires { a = modulus * q + r }
+    ensures  { q = div a modulus }
+    ensures  { r = mod a modulus }
+    (*proof*)
+    = if q < div a modulus then
+        begin
+          assert { modulus * (div a modulus - q) = r - mod a modulus } ;
+          assert { modulus <= modulus * (div a modulus - q) } ;
+          assert { r - mod a modulus < modulus } ;
+          absurd
+        end
+      else if q > div a modulus then
+        begin
+          assert { modulus * (q - div a modulus) = mod a modulus - r } ;
+          assert { modulus <= modulus * (q - div a modulus) } ;
+          assert { mod a modulus - r < modulus } ;
+          absurd
+        end
+      else ()
+    (*qed*)
+
+  (** Adding a multiple of [modulus] does not change [uwrap]. *)
+  let lemma uwrap_shift (p k : int)
+    ensures { uwrap (p + k * modulus) = uwrap p }
+    (*proof*)
+    = div_mod_unique (p + k * modulus) (div p modulus + k) (mod p modulus)
+    (*qed*)
+
+  (** A value already in the signed range is not changed by [swrap].
+      A negative [v] has [uwrap v = v + modulus], which is in the upper half,
+      so [swrap] subtracts [modulus] again. *)
+  let lemma swrap_id (v : int)
+    requires { - (div modulus 2) <= v < div modulus 2 }
+    ensures  { swrap v = v }
+    (*proof*)
+    = if v < 0 then
+        begin
+          uwrap_shift v 1 ;
+          assert { uwrap v = v + modulus } ;
+          assert { div modulus 2 <= v + modulus }
+        end
+    (*qed*)
+
+  (** Wrapped addition is associative.
+      Both sides equal [uwrap (a + b + c)]: the inner wrap only removes
+      a multiple of [modulus]. *)
+  let lemma uwrap_assoc (a b c : int)
+    ensures { uwrap (uwrap (a + b) + c) = uwrap (a + uwrap (b + c)) }
+    (*proof*)
+    = let q1 = div (a + b) modulus in
+      let q2 = div (b + c) modulus in
+      assert { a + b = modulus * q1 + uwrap (a + b) } ;
+      assert { b + c = modulus * q2 + uwrap (b + c) } ;
+      assert { uwrap (a + b) + c = (a + b + c) + (- q1) * modulus } ;
+      assert { a + uwrap (b + c) = (a + b + c) + (- q2) * modulus } ;
+      uwrap_shift (a + b + c) (- q1) ;
+      uwrap_shift (a + b + c) (- q2)
+    (*qed*)
+
+  (** Adding a multiple of [modulus] does not change [swrap]. *)
+  let lemma swrap_shift (p k : int)
+    ensures { swrap (p + k * modulus) = swrap p }
+    (*proof*)
+    = uwrap_shift p k
+    (*qed*)
+
+  (** Wrapping a term early does not change the final wrapped sum.
+      It is why a loop can wrap at each step. *)
+  let lemma swrap_add_swrap (a b : int)
+    ensures { swrap (swrap a + b) = swrap (a + b) }
+    (*proof*)
+    = if uwrap a < div modulus 2 then
+        begin
+          (* Case 1: swrap a is uwrap a. *)
+          assert { swrap a = uwrap a } ;
+          assert { a - uwrap a = modulus * (div a modulus) } ;
+          assert { swrap a + b = (a + b) + (- modulus) * (div a modulus) } ;
+          swrap_shift (a + b) (- (div a modulus))
+        end
+      else
+        begin
+          (* Case 2: swrap a is uwrap a minus modulus. *)
+          assert { swrap a = uwrap a - modulus } ;
+          assert { a - uwrap a = modulus * (div a modulus) } ;
+          assert { swrap a + b = (a + b) + (- modulus) * (div a modulus + 1) } ;
+          swrap_shift (a + b) (- (div a modulus + 1))
+        end
+    (*qed*)
+
+end
+
+(** ## 8-bit range types *)
+
+(** Signed 8-bit integers, from -128 to 127. *)
+module Int8
+  use int.Int
+
+  type int8 = < range -0x80 0x7f >
+
+  constant min_int8 : int = -0x80
+  constant max_int8 : int = 0x7f
+
+  (** The value as a mathematical integer. *)
+  function to_int (x : int8) : int = int8'int x
+
+  (* Bounded-integer facts written by hand. The cloned extensionality
+     lemma of Bounded_int is not proved by the solvers, so it is proved
+     here from int8'eq. *)
+  predicate in_bounds (n : int) = min_int8 <= n <= max_int8
+
+  (** Every value of the type is within its bounds. *)
+  lemma to_int_in_bounds : forall n : int8. in_bounds (to_int n)
+
+  (** Two values with the same integer value are equal. *)
+  let lemma extensionality (x y : int8)
+    requires { to_int x = to_int y }
+    ensures  { x = y }
+    = assert { int8'eq x y }
+end
+
+(** Unsigned 8-bit integers, from 0 to 255. *)
+module UInt8
+  use int.Int
+
+  type uint8 = < range 0x00 0xff >
+
+  constant min_uint8 : int = 0x00
+  constant max_uint8 : int = 0xff
+
+  (** The value as a mathematical integer. *)
+  function to_int (x : uint8) : int = uint8'int x
+
+  (* Bounded-integer facts written by hand. The cloned extensionality
+     lemma of Bounded_int is not proved by the solvers, so it is proved
+     here from uint8'eq. *)
+  predicate in_bounds (n : int) = min_uint8 <= n <= max_uint8
+
+  (** Every value of the type is within its bounds. *)
+  lemma to_int_in_bounds : forall n : uint8. in_bounds (to_int n)
+
+  (** Two values with the same integer value are equal. *)
+  let lemma extensionality (x y : uint8)
+    requires { to_int x = to_int y }
+    ensures  { x = y }
+    = assert { uint8'eq x y }
+end
+
+(** ## Wrapping operators
+
+    Each module below has the same shape:
+    - [t]: the type,
+    - [czero]: the value 0,
+    - [.+.], [.-.], [.*.]: operators that wrap on overflow,
+    - [.~.]: negation (signed types only).
+
+    Each operator is specified with [swrap] (signed) or [uwrap] (unsigned).
+    The dots in the names tell them from the normal operators. *)
+
+(** Signed 8-bit, with wrap-around. *)
+module WInt8
+  use Int8
+  use export int.Int
+  use mach.int.Int32
+
+  constant bits8 : int = 8
+  (* Instantiate Wrap with 8 bits. *)
+  clone export Wrap with constant bits = bits8
+
+  type t = Int8.int8
+
+  function to_int (x : t) : int = Int8.to_int x
+
+  (** The value 0. *)
+  val constant czero : t
+    ensures { to_int result = 0 }
+
+  (** Addition, wrapped. *)
+  val function ( .+. ) (a b : t) : t
+    ensures { to_int result = swrap (to_int a + to_int b) }
+
+  (** Subtraction, wrapped. *)
+  val function ( .-. ) (a b : t) : t
+    ensures { to_int result = swrap (to_int a - to_int b) }
+
+  (** Multiplication, wrapped. *)
+  val function ( .*. ) (a b : t) : t
+    ensures { to_int result = swrap (to_int a * to_int b) }
+
+  (** Negation, wrapped. *)
+  val function ( .~. ) (a : t) : t
+    ensures { to_int result = swrap (- to_int a) }
+
+  (** Convert to a 32-bit integer. The value is kept. *)
+  val function widen32 (x : t) : Int32.int32
+    ensures { Int32.to_int result = to_int x }
+
+end
+
+(** Unsigned 8-bit, with wrap-around. *)
+module WUInt8
+  use UInt8
+  use export int.Int
+  use mach.int.Int32
+
+  constant bits8 : int = 8
+  (* Instantiate Wrap with 8 bits. *)
+  clone export Wrap with constant bits = bits8
+
+  type t = UInt8.uint8
+
+  function to_int (x : t) : int = UInt8.to_int x
+
+  (** The value 0. *)
+  val constant czero : t
+    ensures { to_int result = 0 }
+
+  (** Addition, wrapped. *)
+  val function ( .+. ) (a b : t) : t
+    ensures { to_int result = uwrap (to_int a + to_int b) }
+
+  (** Subtraction, wrapped. *)
+  val function ( .-. ) (a b : t) : t
+    ensures { to_int result = uwrap (to_int a - to_int b) }
+
+  (** Multiplication, wrapped. *)
+  val function ( .*. ) (a b : t) : t
+    ensures { to_int result = uwrap (to_int a * to_int b) }
+
+  (** Convert to a 32-bit integer. The value is kept. *)
+  val function widen32 (x : t) : Int32.int32
+    ensures { Int32.to_int result = to_int x }
+
+end
+
+(** Signed 32-bit, with wrap-around. *)
+module WInt32
+  use mach.int.Int32
+  use export int.Int
+
+  constant bits32 : int = 32
+  (* Instantiate Wrap with 32 bits. *)
+  clone export Wrap with constant bits = bits32
+
+  type t = Int32.int32
+
+  function to_int (x : t) : int = Int32.to_int x
+
+  (** The value 0. *)
+  val constant czero : t
+    ensures { to_int result = 0 }
+
+  (** Addition, wrapped. *)
+  val function ( .+. ) (a b : t) : t
+    ensures { to_int result = swrap (to_int a + to_int b) }
+
+  (** Subtraction, wrapped. *)
+  val function ( .-. ) (a b : t) : t
+    ensures { to_int result = swrap (to_int a - to_int b) }
+
+  (** Multiplication, wrapped. *)
+  val function ( .*. ) (a b : t) : t
+    ensures { to_int result = swrap (to_int a * to_int b) }
+
+  (** Negation, wrapped. *)
+  val function ( .~. ) (a : t) : t
+    ensures { to_int result = swrap (- to_int a) }
+
+end
+
+(** Unsigned 32-bit, with wrap-around. *)
+module WUInt32
+  use mach.int.UInt32
+  use export int.Int
+
+  constant bits32 : int = 32
+  (* Instantiate Wrap with 32 bits. *)
+  clone export Wrap with constant bits = bits32
+
+  type t = UInt32.uint32
+
+  function to_int (x : t) : int = UInt32.to_int x
+
+  (** The value 0. *)
+  val constant czero : t
+    ensures { to_int result = 0 }
+
+  (** Addition, wrapped. *)
+  val function ( .+. ) (a b : t) : t
+    ensures { to_int result = uwrap (to_int a + to_int b) }
+
+  (** Subtraction, wrapped. *)
+  val function ( .-. ) (a b : t) : t
+    ensures { to_int result = uwrap (to_int a - to_int b) }
+
+  (** Multiplication, wrapped. *)
+  val function ( .*. ) (a b : t) : t
+    ensures { to_int result = uwrap (to_int a * to_int b) }
+
+end

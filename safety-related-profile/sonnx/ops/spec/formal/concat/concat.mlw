@@ -1,0 +1,910 @@
+(** # OP-Concat Tensor Operation (axis = 1)
+
+    Formal specification of the Concat operator from concat.md:
+      C = Concat(A(0), ..., A(N-1)), axis = 1, 1 <= N <= 2^31 - 1.
+
+    What Concat does:
+    - All inputs have the same shape, except on axis 1.
+    - The output joins the inputs along axis 1.
+    - Example: shapes [2; 3] and [2; 5] give the shape [2; 8].
+
+    Structure:
+      1. Abstract module [OPConcat]: the math meaning.
+      2. Concrete module [CTensorConcat]: the C implementation and its proof.
+*)
+
+(* ===================================================================== *)
+(*  1. Abstract module                                                  *)
+(* ===================================================================== *)
+
+(** The math meaning of Concat.
+    There is no C code here. *)
+module OPConcat
+  use tensor.std.Int
+  use tensor.std.List
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+
+  (** ## Dimension access *)
+
+  (** The first dimension (axis 0). It is 0 if there is none. *)
+  function dim0 (ds : list int) : int =
+    match ds with Cons d _ -> d | Nil -> 0 end
+
+  (** The second dimension (axis 1). It is 0 if there is none. *)
+  function dim1 (ds : list int) : int =
+    match ds with Cons _ (Cons d _) -> d | _ -> 0 end
+
+  (** All dimensions after axis 1. *)
+  function dims_rest (ds : list int) : list int =
+    match ds with Cons _ (Cons _ r) -> r | _ -> Nil end
+
+  (** ## Input compatibility
+
+      [E_CONCAT_FLOAT_CONSTR_A_0010] : rank >= 2
+      [E_CONCAT_FLOAT_CONSTR_A_0020] : same dimensions, except on axis 1
+
+      [compat ds es] is true when:
+      - both shapes have rank 2 or more,
+      - they have the same axis 0,
+      - they have the same dimensions after axis 1.
+      It is false if either shape has rank < 2. *)
+  predicate compat (ds es : list int) =
+    match ds , es with
+    | Cons a (Cons _ r) , Cons b (Cons _ s) -> a = b /\ r = s
+    | _ -> false
+    end
+
+  (** A tensor respects its own invariants:
+      positive dimensions, and background value outside the dimensions. *)
+  predicate well_formed (t : tensor 'a) =
+    positive t.dims /\ (forall k. valid k t.dims \/ t.data k = t.background)
+
+  (** All inputs are well formed, compatible with [h],
+      and have the same background value as [h]. *)
+  predicate all_compat (h : tensor 'a) (ts : list (tensor 'a)) =
+    match ts with
+    | Nil -> true
+    | Cons t r -> well_formed t /\ compat h.dims t.dims
+                  /\ t.background = h.background /\ all_compat h r
+    end
+
+  (** The list can be concatenated.
+      It is not empty, and all tensors are compatible with the first one. *)
+  predicate concatenable (ts : list (tensor 'a)) =
+    match ts with
+    | Nil -> false
+    | Cons h _ -> all_compat h ts
+    end
+
+  (** ## Result shape *)
+
+  (** The sum of the axis-1 dimensions of all inputs.
+      It is the axis-1 dimension of the result. *)
+  let rec ghost function sum_dim1 (ts : list (tensor 'a)) : int =
+    variant { ts }
+    match ts with
+    | Nil -> 0
+    | Cons t r -> dim1 t.dims + sum_dim1 r
+    end
+
+  (** Shape of the concatenation.
+      Axis 0 and the rest come from [h]. Axis 1 is the sum. *)
+  function cdims (h : tensor 'a) (ts : list (tensor 'a)) : list int =
+    Cons (dim0 h.dims) (Cons (sum_dim1 ts) (dims_rest h.dims))
+
+  (** Shape of the concatenation of a list. Empty for an empty list. *)
+  function concat_dims (ts : list (tensor 'a)) : list int =
+    match ts with
+    | Nil -> Nil
+    | Cons h _ -> cdims h ts
+    end
+
+  (** ## Result values *)
+
+  (** Values: [E_CONCAT_FLOAT_FUNC_0010]
+
+      Value of the result at the coordinates [ks].
+      The coordinates are [i0; i1; rest].
+      - If [i1] falls inside the first tensor, read it there.
+      - Otherwise, remove the first tensor and subtract its axis-1
+        size from [i1]. Then try the next tensor.
+      Outside the result, the value is [bg]. *)
+  let rec ghost function dconcat_at (bg : 'a) (ts : list (tensor 'a))
+                                    (ks : list int) : 'a =
+    variant { ts }
+    match ts , ks with
+    | Cons t r , Cons i0 (Cons i1 ks') ->
+        if i1 < dim1 t.dims
+        then t.data ks
+        else dconcat_at bg r (Cons i0 (Cons (i1 - dim1 t.dims) ks'))
+    | _ -> bg
+    end
+
+  (** The data of the result, as a map from coordinates to values. *)
+  let ghost function dconcat (bg : 'a) (ts : list (tensor 'a)) : data 'a
+    = fun ks -> dconcat_at bg ts ks
+
+  (** ## Lemmas
+      They show that the result satisfies the invariants of [tensor]. *)
+
+  (** A compatible shape is also compatible with itself. *)
+  let lemma compat_self (ds es : list int)
+    requires { compat ds es }
+    ensures { compat es es }
+    = match ds , es with
+      | Cons _ (Cons _ _) , Cons _ (Cons _ _) -> ()
+      | _ -> ()
+      end
+
+  (** A positive shape of rank 2 or more has positive axes 0 and 1,
+      and a positive rest. *)
+  let lemma pos_dims (ds : list int)
+    requires { positive ds }
+    requires { compat ds ds }
+    ensures { 0 < dim0 ds /\ 0 < dim1 ds /\ positive (dims_rest ds) }
+    = match ds with
+      | Cons _ (Cons _ _) -> ()
+      | _ -> ()
+      end
+
+  (** Decomposition of the total size into (dim0) x (dim1) x (rest) for
+      a shape of rank >= 2 *)
+  let lemma size_decomp (ds : list int)
+    requires { compat ds ds }
+    ensures { size ds = dim0 ds * (dim1 ds * size (dims_rest ds)) }
+    = match ds with
+      | Cons _ (Cons _ _) -> ()
+      | _ -> ()
+      end
+
+  (** The sum of the axis-1 dimensions is not negative. *)
+  let rec lemma sum_dim1_nonneg (h : tensor 'a) (ts : list (tensor 'a))
+    requires { all_compat h ts }
+    ensures { 0 <= sum_dim1 ts }
+    variant { ts }
+    = match ts with
+      | Nil -> ()
+      | Cons t r ->
+        compat_self h.dims t.dims ;
+        pos_dims t.dims ;
+        sum_dim1_nonneg h r
+      end
+
+  (** Outside the shape of the result, [dconcat_at] gives the background.
+      It is needed for the invariant of [tensor]. *)
+  let rec lemma dconcat_at_bg (h : tensor 'a) (ts : list (tensor 'a))
+                              (ks : list int)
+    requires { all_compat h ts }
+    ensures { valid ks (cdims h ts)
+              \/ dconcat_at h.background ts ks = h.background }
+    variant { ts }
+    = match ts with
+      | Nil ->
+        match ks with
+        | Nil -> ()
+        | Cons _ _ -> ()
+        end
+      | Cons t r ->
+        compat_self h.dims t.dims ;
+        pos_dims t.dims ;
+        sum_dim1_nonneg h r ;
+        match ks with
+        | Cons i0 (Cons i1 ks') ->
+          if i1 < dim1 t.dims then ()
+          else dconcat_at_bg h r (Cons i0 (Cons (i1 - dim1 t.dims) ks'))
+        | _ -> ()
+        end
+      end
+
+  (** A positive shape has a size of at least 1. *)
+  let rec lemma size_positive (ds : list int)
+    requires { positive ds }
+    ensures { 1 <= size ds }
+    variant { ds }
+    = match ds with
+      | Nil -> ()
+      | Cons _ r -> size_positive r
+      end
+
+  (** ## The operator *)
+
+  (** The Concat operator.
+      The inputs must be concatenable.
+      The result has:
+      - the shape [concat_dims ts],
+      - the background of the first input,
+      - the values [dconcat]. *)
+  let ghost function opconcat (ts : list (tensor 'a)) : tensor 'a
+    requires { concatenable ts }
+    ensures { result.dims = concat_dims ts }
+    ensures { match ts with
+              | Cons h _ -> result.background = h.background
+                            /\ result.data = dconcat h.background ts
+              | Nil -> false
+              end }
+    (*proof*)
+    = match ts with
+      | Cons h _ ->
+        { dims = concat_dims ts ;
+          data = dconcat h.background ts ;
+          background = h.background }
+      | Nil -> absurd
+      end
+    (*qed*)
+
+  (** ## Size lemmas
+      They are useful for the concrete implementation. *)
+
+  (** Size of one row of the result.
+      One row is the sum of the blocks of all inputs.
+      A block of an input is [dim1 * size rest]. *)
+  let rec ghost function rows_size (ts : list (tensor 'a)) : int =
+    variant { ts }
+    match ts with
+    | Nil -> 0
+    | Cons t r -> dim1 t.dims * size (dims_rest t.dims) + rows_size r
+    end
+
+  (** The row size is the sum of axis-1 dimensions times the size of the rest. *)
+  let rec lemma rows_sum (h : tensor 'a) (ts : list (tensor 'a))
+    requires { all_compat h ts }
+    ensures { rows_size ts = sum_dim1 ts * size (dims_rest h.dims) }
+    (*proof*)
+    variant { ts }
+    = match ts with
+      | Nil -> ()
+      | Cons t r ->
+        assert { dims_rest t.dims = dims_rest h.dims } ;
+        rows_sum h r
+      end
+    (*qed*)
+
+  (** Distributivity of [rows_size] over [++] *)
+  let rec lemma rows_size_append (xs ys : list (tensor 'a))
+    ensures { rows_size (xs ++ ys) = rows_size xs + rows_size ys }
+    variant { xs }
+    = match xs with
+      | Nil -> ()
+      | Cons _ r -> rows_size_append r ys
+      end
+
+  (** Link between the psum-indexed write of the C code and the
+      recursive definition of [dconcat_at].
+      The value is read from the first tensor if [i1] is inside it.
+      Otherwise it is read from the rest, with [i1] shifted. *)
+  let rec lemma dconcat_at_split (h : tensor 'a) (ts : list (tensor 'a))
+                                 (i0 i1 : int) (rest : list int)
+    requires { all_compat h ts }
+    requires { 0 <= i1 < sum_dim1 ts }
+    ensures  {
+      match ts with
+      | Nil -> false
+      | Cons t r ->
+        if i1 < dim1 t.dims then
+          dconcat_at h.background ts (Cons i0 (Cons i1 rest)) = t.data (Cons i0 (Cons i1 rest))
+        else
+          dconcat_at h.background ts (Cons i0 (Cons i1 rest))
+            = dconcat_at h.background r (Cons i0 (Cons (i1 - dim1 t.dims) rest))
+      end
+    }
+    variant { ts }
+    = match ts with
+      | Nil -> absurd
+      | Cons t r ->
+        if i1 < dim1 t.dims then ()
+        else
+          begin
+            compat_self h.dims t.dims ;
+            pos_dims t.dims ;
+            sum_dim1_nonneg h r ;
+            ()
+          end
+      end
+
+end
+
+
+(* ===================================================================== *)
+(*  2. Concrete module                                                   *)
+(* ===================================================================== *)
+
+(** The C implementation of Concat, with its proof.
+
+    Memory layout idea.
+    Each input is stored as d0 rows (axis 0).
+    A row of input k has [blocksize] values.
+    A row of the output has [rr] values, the sum of all blocks.
+    The code copies each input block into its place in each output row.
+    The place of input k in a row is [psum ts k]. *)
+module CTensorConcat
+  use tensor.std.Int
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.std.Cfloat
+  use mach.int.Int32
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+  use OPConcat
+  use tensor.layout.CFlat
+  use tensor.libvector.CIndex
+  use tensor.libtensor.CTensor
+  use list.Length
+
+  (** ## Array of inputs
+
+      Array of N input tensors
+
+      [ctensor] contains pointers.
+      The array of inputs is therefore an abstract type, accessed through two operations:
+        - [tnth] : logical access (for specifications);
+        - [tget] : executable access (the C code). *)
+  type ctensors
+
+  (** The number of input tensors. *)
+  val function tcount (ts : ctensors) : int32
+
+  (** The k-th input tensor (logical access). *)
+  val function tnth (ts : ctensors) (k : int) : ctensor
+
+  (** The k-th input tensor (C access).
+      The index must be below the count. *)
+  val tget (ts : ctensors) (k : int32) : ctensor
+    requires { 0 <= k < tcount ts }
+    ensures { result = tnth ts k }
+
+  (** The inputs [p] to [q - 1], as a list of abstract tensors. *)
+  let rec ghost function tensor_list (ts : ctensors) (p q : int)
+    : list (tensor real)
+    (*proof*)
+    requires { forall k. p <= k < q -> valid_tensor (tnth ts k) }
+    variant { q - p }
+    (*qed*)
+    = if q <= p then Nil
+      else Cons (tensor (tnth ts p)) (tensor_list ts (p+1) q)
+
+  (** Size of one row of the input [c].
+      It is [dim1 * size rest]. *)
+  let ghost function blocksize (c : ctensor) : int =
+    dim1 (tensor_dim c) * size (dims_rest (tensor_dim c))
+
+  (** Prefix sum of the block sizes of the first [k] inputs.
+      It is the place of input [k] inside a row of the output. *)
+  let rec ghost function psum (ts : ctensors) (k : int) : int
+    requires { 0 <= k }
+    variant { k }
+    = if k = 0 then 0 else psum ts (k-1) + blocksize (tnth ts (k-1))
+
+  (* ===================================================================== *)
+  (* Structural lemmas                 *)
+  (* ===================================================================== *)
+
+  (** [tensor_list] extended with one element at the end. Needed to
+      connect [psum], which advances from the end, to
+      [rows_size (tensor_list ...)], which recurses from the beginning. *)
+  let rec lemma tensor_list_snoc (ts : ctensors) (p q : int)
+    requires { p <= q }
+    requires { forall k. p <= k <= q -> valid_tensor (tnth ts k) }
+    ensures { tensor_list ts p (q+1)
+              = tensor_list ts p q ++ Cons (tensor (tnth ts q)) Nil }
+    variant { q - p }
+    = if p < q then tensor_list_snoc ts (p+1) q
+
+  (** The prefix sum equals the row size of the list of inputs. *)
+  let rec lemma psum_eq_rows_size (ts : ctensors) (n : int)
+    requires { 0 <= n }
+    requires { forall k. 0 <= k < n -> valid_tensor (tnth ts k) }
+    ensures { psum ts n = rows_size (tensor_list ts 0 n) }
+    variant { n }
+    = if n = 0 then ()
+      else
+        begin
+          psum_eq_rows_size ts (n-1) ;
+          tensor_list_snoc ts 0 (n-1) ;
+          rows_size_append (tensor_list ts 0 (n-1))
+                            (Cons (tensor (tnth ts (n-1))) Nil)
+        end
+
+  (** Extract the compatibility of the input at rank k with the first
+      input. *)
+  let rec lemma all_compat_elt (h : tensor real) (ts : ctensors)
+                               (p q k : int)
+    requires { forall j. p <= j < q -> valid_tensor (tnth ts j) }
+    requires { all_compat h (tensor_list ts p q) }
+    requires { p <= k < q }
+    ensures { compat h.dims (tensor (tnth ts k)).dims }
+    ensures { (tensor (tnth ts k)).background = h.background }
+    ensures { well_formed (tensor (tnth ts k)) }
+    variant { k - p }
+    = if p < k then all_compat_elt h ts (p+1) q k
+
+  (** Index bound to avoid arithmetic overflow.
+      A cell [i * c + roff + l] stays below the total size [m]. *)
+  let lemma index_in_range (i c roff l d m : int)
+    requires { 0 <= i < d }
+    requires { 0 <= roff }
+    requires { 0 <= l }
+    requires { roff + l < c }
+    requires { d * c = m }
+    ensures { 0 <= i * c + roff + l < m }
+    = assert { i * c <= (d - 1) * c = d * c - c }
+
+  (** [length] of a list built by [map] or [slice]. *)
+  let rec lemma length_map (f : 'a -> 'b) (xs : list 'a)
+    ensures { length (map f xs) = length xs }
+    variant { xs }
+    = match xs with Cons _ r -> length_map f r | Nil -> () end
+
+  let rec lemma length_slice (u : ptr 'a) (p q : int)
+    requires { p <= q }
+    ensures { length (slice u p q) = q - p }
+    variant { q - p }
+    = if p < q then length_slice u (p+1) q
+
+  let lemma length_ivector (u : iarray) (n : int)
+    requires { 0 <= n }
+    ensures { length (ivector u n) = n }
+    = length_slice u 0 n ; length_map Int32.to_int (vector u n)
+
+  (** A tensor with a compatible shape has a rank of at least 1. *)
+  let lemma tensor_rank_ge1 (t : ctensor)
+    requires { compat (tensor_dim t) (tensor_dim t) }
+    ensures { 1 <= t.t_rank }
+    = length_ivector t.t_dims (Int32.to_int t.t_rank) ;
+      match tensor_dim t with
+      | Cons _ (Cons _ _) -> ()
+      | _ -> absurd
+      end
+
+  (** The logical axis 0 is the first cell of the C dimensions array. *)
+  let lemma tensor_dim_head (t : ctensor)
+    requires { compat (tensor_dim t) (tensor_dim t) }
+    ensures { dim0 (tensor_dim t) = Int32.to_int t.t_dims[0] }
+    = tensor_rank_ge1 t ;
+      assert { slice t.t_dims 0 t.t_rank
+               = Cons (value_at t.t_dims 0) (slice t.t_dims 1 t.t_rank) } ;
+      assert { vector t.t_dims t.t_rank = slice t.t_dims 0 t.t_rank } ;
+      assert { ivector t.t_dims t.t_rank
+               = map Int32.to_int (vector t.t_dims t.t_rank) } ;
+      assert { map Int32.to_int (Cons (value_at t.t_dims 0) (slice t.t_dims 1 t.t_rank))
+               = Cons (Int32.to_int (value_at t.t_dims 0))
+                      (map Int32.to_int (slice t.t_dims 1 t.t_rank)) }
+
+  (** The block size of input [j] is not negative. *)
+  let lemma blocksize_pos (h : tensor real) (ts : ctensors) (ntot j : int)
+    requires { forall k. 0 <= k < ntot -> valid_tensor (tnth ts k) }
+    requires { all_compat h (tensor_list ts 0 ntot) }
+    requires { 0 <= j < ntot }
+    ensures { 0 <= blocksize (tnth ts j) }
+    = all_compat_elt h ts 0 ntot j ;
+      compat_self h.dims (tensor_dim (tnth ts j)) ;
+      pos_dims (tensor_dim (tnth ts j)) ;
+      size_positive (dims_rest (tensor_dim (tnth ts j)))
+
+  (** The block sizes of inputs [p] to [q - 1] are not negative. *)
+  let rec lemma blocksize_pos_range (h : tensor real) (ts : ctensors)
+                                    (ntot p q : int)
+    requires { forall k. 0 <= k < ntot -> valid_tensor (tnth ts k) }
+    requires { all_compat h (tensor_list ts 0 ntot) }
+    requires { 0 <= p <= q <= ntot }
+    ensures { forall j. p <= j < q -> 0 <= blocksize (tnth ts j) }
+    variant { q - p }
+    = if p < q then
+        begin
+          blocksize_pos_range h ts ntot (p+1) q ;
+          blocksize_pos h ts ntot p
+        end
+
+  (** The prefix sum grows with its index, if block sizes are not negative. *)
+  let rec lemma psum_mono (ts : ctensors) (p q : int)
+    requires { 0 <= p <= q }
+    requires { forall j. p <= j < q -> 0 <= blocksize (tnth ts j) }
+    ensures { psum ts p <= psum ts q }
+    variant { q - p }
+    = if p < q then psum_mono ts p (q-1)
+
+  (** The prefix sum is not negative. *)
+  let lemma psum_nonneg (ts : ctensors) (p : int)
+    requires { 0 <= p }
+    requires { forall j. 0 <= j < p -> 0 <= blocksize (tnth ts j) }
+    ensures { 0 <= psum ts p }
+    = psum_mono ts 0 p
+
+  (** Two different cells (row, offset) give two different flat positions. *)
+  let lemma index_disjoint (i1 c off1 l1 i2 off2 l2 : int)
+    requires { 0 <= i1 } requires { 0 <= i2 }
+    requires { 0 <= off1 } requires { 0 <= l1 } requires { off1 + l1 < c }
+    requires { 0 <= off2 } requires { 0 <= l2 } requires { off2 + l2 < c }
+    requires { i1 <> i2 \/ off1 + l1 <> off2 + l2 }
+    ensures { i1 * c + off1 + l1 <> i2 * c + off2 + l2 }
+    = if i1 = i2 then ()
+      else if i1 < i2 then assert { i1 * c <= (i2 - 1) * c = i2 * c - c }
+      else assert { i2 * c <= (i1 - 1) * c = i1 * c - c }
+
+  (** For every input j' < k', its block [psum ts j', psum ts j' + blocksize) fits inside [0, psum ts k'). *)
+  let rec lemma psum_step_bound_range (ts : ctensors) (h : tensor real)
+                                      (ntot p k' : int)
+    requires { forall kk. 0 <= kk < ntot -> valid_tensor (tnth ts kk) }
+    requires { all_compat h (tensor_list ts 0 ntot) }
+    requires { 0 <= p <= k' <= ntot }
+    ensures { forall j'. p <= j' < k' ->
+                psum ts j' + blocksize (tnth ts j') <= psum ts k' }
+    variant { k' - p }
+    = if p < k' then
+        begin
+          psum_step_bound_range ts h ntot (p+1) k' ;
+          blocksize_pos_range h ts ntot (p+1) k' ;
+          psum_mono ts (p+1) k'
+        end
+
+  (** The prefix sum is not negative for every index up to [k]. *)
+  let rec lemma psum_nonneg_upto (ts : ctensors) (k : int)
+    requires { 0 <= k }
+    requires { forall j. 0 <= j < k -> 0 <= blocksize (tnth ts j) }
+    ensures  { forall j. 0 <= j <= k -> 0 <= psum ts j }
+    variant { k }
+    = if k > 0 then psum_nonneg_upto ts (k-1)
+
+  (** Every cell of an input before [k] lies before [psum ts k].
+      So the cells already written are before the current offset. *)
+  let lemma prior_cells_before_roff (ts : ctensors) (h : tensor real) (ntot k : int)
+    requires { forall kk. 0 <= kk < ntot -> valid_tensor (tnth ts kk) }
+    requires { all_compat h (tensor_list ts 0 ntot) }
+    requires { 0 <= k <= ntot }
+    ensures  { forall j' l. 0 <= j' < k -> 0 <= l < blocksize (tnth ts j') ->
+                 0 <= psum ts j' /\ psum ts j' + l < psum ts k }
+    = blocksize_pos_range h ts ntot 0 k ;
+      psum_nonneg_upto ts k ;
+      psum_step_bound_range ts h ntot 0 k
+
+  (** Exact division: (d * x) / d = x. *)
+  let lemma exact_div (d x : int)
+    requires { 0 < d }
+    requires { 0 <= x }
+    ensures { div (d * x) d = x }
+    = euclide (d * x) x d 0
+
+  (** Fix for the goal: loop invariant preservation.
+      The cell written now is different from all cells written before.
+      Cells written before have an offset below [bound].
+      The cell written now has an offset of at least [bound]. *)
+  let lemma write_disjoint_from_prior
+      (i rr roff l d0 bound : int)
+    requires { 0 <= i < d0 }
+    requires { 0 <= roff }
+    requires { 0 <= l }
+    requires { roff + l < rr }
+    requires { 0 <= bound <= roff }
+    ensures {
+      forall i' off' l'. 0 <= i' < d0 -> 0 <= off' -> 0 <= l' ->
+        off' + l' < bound ->
+          i * rr + roff + l <> i' * rr + off' + l'
+    }
+    = ()
+
+  (** A shape of rank 2 or more is made of axis 0, axis 1 and the rest. *)
+  let lemma dims_shape (ds : list int)
+    requires { compat ds ds }
+    ensures { ds = Cons (dim0 ds) (Cons (dim1 ds) (dims_rest ds)) }
+    = match ds with Cons _ (Cons _ _) -> () | _ -> absurd end
+
+  (** Two compatible shapes have the same axis 0 and the same rest. *)
+  let lemma compat_parts (ds es : list int)
+    requires { compat ds es }
+    ensures { dim0 ds = dim0 es }
+    ensures { dims_rest ds = dims_rest es }
+    = match ds , es with
+      | Cons _ (Cons _ _) , Cons _ (Cons _ _) -> ()
+      | _ -> absurd
+      end
+
+  (** Key lemma: find where a result cell comes from.
+      The output array [rd] is filled with the blocks of the inputs [p] to [q - 1].
+      Then the cell at (i0, i1, rest) of the result, read in [rd],
+      is the value of [dconcat_at].
+      The proof goes input by input:
+      - if [i1] is in the first input, read it there,
+      - otherwise, shift [i1] and continue with the next inputs. *)
+  let rec ghost locate (h : tensor real) (ts : ctensors) (ntot p q : int)
+        (rd : farray) (rr i0 i1 : int) (rest : list int) : unit
+    requires { forall kk. 0 <= kk < ntot -> valid_tensor (tnth ts kk) }
+    requires { all_compat h (tensor_list ts 0 ntot) }
+    requires { 0 <= p < q <= ntot }
+    requires { 0 <= i0 < dim0 h.dims }
+    requires { valid rest (dims_rest h.dims) }
+    requires { 0 <= i1 < sum_dim1 (tensor_list ts p q) }
+    requires { forall j i l. p <= j < q -> 0 <= i < dim0 h.dims ->
+                 0 <= l < blocksize (tnth ts j) ->
+                 value_at rd (i * rr + psum ts j + l)
+                 = value_at (tnth ts j).t_data (i * blocksize (tnth ts j) + l) }
+    ensures { value_at rd (i0 * rr + psum ts p + i1 * size (dims_rest h.dims)
+                           + offset rest (dims_rest h.dims))
+              = dconcat_at h.background (tensor_list ts p q)
+                           (Cons i0 (Cons i1 rest)) }
+    variant { q - p }
+    = let ghost a = tnth ts p in
+      let ghost rs = dims_rest h.dims in
+      let ghost s = size rs in
+      assert { (tensor a).dims = tensor_dim a } ;
+      all_compat_elt h ts 0 ntot p ;
+      compat_self h.dims (tensor_dim a) ;
+      compat_parts h.dims (tensor_dim a) ;
+      dims_shape (tensor_dim a) ;
+      assert { positive (tensor_dim a) } ;          (* well_formed (tensor a) *)
+      pos_dims (tensor_dim a) ;
+      offset_size rest rs ;
+      let ghost e = dim1 (tensor_dim a) in
+      assert { 0 < e } ;
+      assert { blocksize a = e * s } ;
+      assert { tensor_list ts p q
+               = Cons (tensor a) (tensor_list ts (p+1) q) } ;
+      assert { psum ts (p+1) = psum ts p + blocksize a } ;
+      assert { sum_dim1 (tensor_list ts p q)
+               = e + sum_dim1 (tensor_list ts (p+1) q) } ;
+      if i1 < e then
+        begin
+          (* Case 1: the cell is in input p. *)
+          let ghost ks = Cons i0 (Cons i1 rest) in
+          assert { valid ks (tensor_dim a) } ;
+          assert { offset ks (tensor_dim a)
+                   = i0 * (e * s) + (i1 * s + offset rest rs) } ;
+          assert { i1 * s <= (e - 1) * s = e * s - s } ;
+          assert { 0 <= i1 * s + offset rest rs < e * s } ;
+          assert { (tensor a).data ks
+                   = value_at a.t_data (offset ks (tensor_dim a)) } ;
+          assert { dim1 (tensor a).dims = e } ;
+          assert { dconcat_at h.background (tensor_list ts p q) ks
+                   = (tensor a).data ks } ;
+          assert { value_at rd (i0 * rr + psum ts p + (i1 * s + offset rest rs))
+                   = value_at a.t_data
+                       (i0 * blocksize a + (i1 * s + offset rest rs)) }
+        end
+      else
+        begin
+          (* Case 2: the cell is in a later input. Shift i1 and recurse. *)
+          assert { p + 1 < q } ;     (* otherwise the tail is Nil, sum 0 *)
+          locate h ts ntot (p+1) q rd rr i0 (i1 - e) rest ;
+          assert { (i1 - e) * s = i1 * s - e * s } ;
+          assert { psum ts (p+1) + (i1 - e) * s = psum ts p + i1 * s } ;
+          assert { dim1 (tensor a).dims = e } ;
+          assert { dconcat_at h.background (tensor_list ts p q)
+                               (Cons i0 (Cons i1 rest))
+                   = dconcat_at h.background (tensor_list ts (p+1) q)
+                               (Cons i0 (Cons (i1 - e) rest)) }
+        end
+
+  (** Pointwise version, on the shape [ds] of the result.
+      If the output array is filled block by block,
+      then each cell of the result has the value given by [dconcat_at]. *)
+  let lemma concat_pointwise (h : tensor real) (ts : ctensors) (n : int)
+        (rd : farray) (rr : int) (ds ks : list int)
+    requires { 1 <= n }
+    requires { forall kk. 0 <= kk < n -> valid_tensor (tnth ts kk) }
+    requires { all_compat h (tensor_list ts 0 n) }
+    requires { ds = cdims h (tensor_list ts 0 n) }
+    requires { rr = psum ts n }
+    requires { forall j i l. 0 <= j < n -> 0 <= i < dim0 h.dims ->
+                 0 <= l < blocksize (tnth ts j) ->
+                 value_at rd (i * rr + psum ts j + l)
+                 = value_at (tnth ts j).t_data (i * blocksize (tnth ts j) + l) }
+    requires { valid ks ds }
+    ensures { value_at rd (offset ks ds)
+              = dconcat_at h.background (tensor_list ts 0 n) ks }
+    = let ghost l = tensor_list ts 0 n in
+      let ghost s = size (dims_rest h.dims) in
+      psum_eq_rows_size ts n ;
+      rows_sum h l ;
+      match ks with
+      | Cons i0 (Cons i1 rest) ->
+        assert { ds = Cons (dim0 h.dims)
+                       (Cons (sum_dim1 l) (dims_rest h.dims)) } ;
+        assert { 0 <= i0 < dim0 h.dims } ;
+        assert { 0 <= i1 < sum_dim1 l } ;
+        assert { valid rest (dims_rest h.dims) } ;
+        assert { rr = sum_dim1 l * s } ;
+        assert { offset ks ds
+                 = i0 * (sum_dim1 l * s)
+                   + (i1 * s + offset rest (dims_rest h.dims)) } ;
+        assert { psum ts 0 = 0 } ;
+        locate h ts n 0 n rd rr i0 i1 rest
+      | _ -> absurd
+      end
+
+  (** Same as [concat_pointwise], for every valid cell at once. *)
+  let ghost concat_forall (h : tensor real) (ts : ctensors) (n : int)
+        (rd : farray) (rr : int) (ds : list int)
+    requires { 1 <= n }
+    requires { forall kk. 0 <= kk < n -> valid_tensor (tnth ts kk) }
+    requires { all_compat h (tensor_list ts 0 n) }
+    requires { ds = cdims h (tensor_list ts 0 n) }
+    requires { rr = psum ts n }
+    requires { forall j i l. 0 <= j < n -> 0 <= i < dim0 h.dims ->
+                 0 <= l < blocksize (tnth ts j) ->
+                 value_at rd (i * rr + psum ts j + l)
+                 = value_at (tnth ts j).t_data (i * blocksize (tnth ts j) + l) }
+    ensures  { forall ks. valid ks ds ->
+                 value_at rd (offset ks ds)
+                 = dconcat_at h.background (tensor_list ts 0 n) ks }
+    = ()
+
+  (** ## Concrete function
+
+      Concatenate the inputs [ts] into the output [r].
+      - [ts]: the N input tensors.
+      - [r]: the output tensor, already allocated with the shape of the result.
+      The output must not share memory with any input.
+
+      How it works:
+      - [rr] is the size of one output row.
+      - [roff] is the place of the current input in a row.
+      - For each input, and for each row, copy the block of that input
+        to the place [roff] of the output row.
+      - Then move [roff] after the block. *)
+    let ctensor_concat (ts : ctensors) (r : ctensor) =
+
+    (*proof*)
+    requires { 1 <= tcount ts }
+    requires { forall k. 0 <= k < tcount ts -> valid_tensor (tnth ts k) }
+    requires { valid_tensor r }
+    (*qed*)
+    requires { concatenable (tensor_list ts 0 (tcount ts)) }
+    requires { tensor_dim r = concat_dims (tensor_list ts 0 (tcount ts)) }
+    (*proof*)
+    requires { forall k. 0 <= k < tcount ts ->
+                 (tnth ts k).t_data.zone <> r.t_data.zone }
+    (*qed*)
+    ensures { tensor r = opconcat (tensor_list ts 0 (tcount ts)) }
+
+    (* Number of inputs. *)
+    let n = tcount ts in
+    (* Axis 0 of the output. It is the number of rows. *)
+    let d0 = r.t_dims[0] in
+    (* Total number of values in the output. *)
+    let m = cdim_size r.t_dims r.t_rank in
+    (* Size of one output row. *)
+    let rr = m / d0 in
+
+    (*proof*)
+    (* Setup: the facts about the shapes and sizes. *)
+    let ghost h = tensor (tnth ts 0) in
+    assert { tensor_list ts 0 n = Cons h (tensor_list ts 1 n) } ;
+    assert { all_compat h (tensor_list ts 0 n) } ;
+    assert { compat h.dims h.dims } ;
+    assert { concat_dims (tensor_list ts 0 n) = cdims h (tensor_list ts 0 n) } ;
+    assert { tensor_dim r
+             = Cons (dim0 h.dims) (Cons (sum_dim1 (tensor_list ts 0 n)) (dims_rest h.dims)) } ;
+    assert { compat (tensor_dim r) (tensor_dim r) } ;
+    assert { dim0 (tensor_dim r) = dim0 h.dims } ;
+    assert { dims_rest (tensor_dim r) = dims_rest h.dims } ;
+    assert { dim1 (tensor_dim r) = sum_dim1 (tensor_list ts 0 n) } ;
+    assert { tensor_size r = size (tensor_dim r) } ;
+    tensor_dim_head r ;
+    assert { dim0 (tensor_dim r) = d0 } ;
+    size_decomp (tensor_dim r) ;
+    rows_sum h (tensor_list ts 0 (Int32.to_int n)) ;
+    psum_eq_rows_size ts (Int32.to_int n) ;
+    assert { m = d0 * psum ts n } ;
+    exact_div (Int32.to_int d0) (psum ts (Int32.to_int n)) ;
+    assert { rr = psum ts n } ;
+    (*qed*)
+
+    (* Place of the current input inside an output row. *)
+    let ref roff = 0 in
+    (* Outer loop: over the inputs. *)
+    for k = 0 to n-1 do
+      (*proof*)
+      (* roff is the prefix sum. *)
+      invariant { roff = psum ts k }
+      (* Inputs before k are fully copied. *)
+      invariant { forall j i l.
+        0 <= j < k -> 0 <= i < d0 -> 0 <= l < blocksize (tnth ts j) ->
+          value_at r.t_data (i * rr + psum ts j + l)
+        = value_at (tnth ts j).t_data (i * blocksize (tnth ts j) + l) }
+      (*qed*)
+      let a = tget ts k in
+      (* Size of the input, and the size of one of its rows. *)
+      let sa = cdim_size a.t_dims a.t_rank in
+      let b = sa / d0 in
+
+      (*proof*)
+      (* Facts about the current input: its block size is b, and it fits in a row. *)
+      all_compat_elt h ts 0 (Int32.to_int n) (Int32.to_int k) ;
+      compat_self h.dims (tensor_dim a) ;
+      tensor_dim_head a ;
+      assert { dim0 (tensor_dim a) = d0 } ;
+      assert { tensor_size a = size (tensor_dim a) } ;
+      size_decomp (tensor_dim a) ;
+      assert { size (tensor_dim a) = d0 * blocksize a } ;
+      exact_div (Int32.to_int d0) (blocksize a) ;
+      assert { b = blocksize a } ;
+      assert { roff + b = psum ts (k+1) } ;
+      blocksize_pos_range h ts (Int32.to_int n) (Int32.to_int k + 1) (Int32.to_int n) ;
+      psum_mono ts (Int32.to_int k + 1) (Int32.to_int n) ;
+      assert { psum ts (k+1) <= psum ts n } ;
+      assert { roff + b <= rr } ;
+      blocksize_pos_range h ts (Int32.to_int n) 0 (Int32.to_int k) ;
+      psum_nonneg ts (Int32.to_int k) ;
+      assert { 0 <= roff } ;
+      psum_step_bound_range ts h (Int32.to_int n) 0 (Int32.to_int k) ;
+      (* FIX A : every cell of an input j' < k lies before roff  *)
+      prior_cells_before_roff ts h (Int32.to_int n) (Int32.to_int k) ;
+      (*qed*)
+
+      (* Middle loop: over the rows. *)
+      for i = 0 to d0-1 do
+        (*proof*)
+        (* Inputs before k are still fully copied. *)
+        invariant { forall j i' l.
+          0 <= j < k -> 0 <= i' < d0 -> 0 <= l < blocksize (tnth ts j) ->
+            value_at r.t_data (i' * rr + psum ts j + l)
+          = value_at (tnth ts j).t_data (i' * blocksize (tnth ts j) + l) }
+        (* Rows before i of the current input are copied. *)
+        invariant { forall i' l. 0 <= i' < i -> 0 <= l < b ->
+          value_at r.t_data (i' * rr + roff + l) = value_at a.t_data (i' * b + l) }
+        (*qed*)
+        (* Inner loop: over the values of one row of the block. *)
+        for j = 0 to b-1 do
+          (*proof*)
+          invariant { forall j' i' l.
+            0 <= j' < k -> 0 <= i' < d0 -> 0 <= l < blocksize (tnth ts j') ->
+              value_at r.t_data (i' * rr + psum ts j' + l)
+            = value_at (tnth ts j').t_data (i' * blocksize (tnth ts j') + l) }
+          invariant { forall i' l. 0 <= i' < i -> 0 <= l < b ->
+            value_at r.t_data (i' * rr + roff + l) = value_at a.t_data (i' * b + l) }
+          (* The first j values of row i are copied. *)
+          invariant { forall l. 0 <= l < j ->
+            value_at r.t_data (i * rr + roff + l) = value_at a.t_data (i * b + l) }
+          (* The write position and the read position are in range. *)
+          index_in_range (Int32.to_int i) (Int32.to_int rr) (Int32.to_int roff)
+                          (Int32.to_int j) (Int32.to_int d0) (Int32.to_int m) ;
+          index_in_range (Int32.to_int i) (Int32.to_int b) 0
+                          (Int32.to_int j) (Int32.to_int d0) (Int32.to_int sa) ;
+          (* The write does not erase a value written before. *)
+          write_disjoint_from_prior
+            (Int32.to_int i) (Int32.to_int rr) (Int32.to_int roff)
+            (Int32.to_int j) (Int32.to_int d0) (Int32.to_int roff) ;
+             assert { forall j' l. 0 <= j' < k -> 0 <= l < blocksize (tnth ts j') ->
+                     0 <= psum ts j' /\ psum ts j' + l < roff } ;
+          assert { forall j' i' l.
+            0 <= j' < k -> 0 <= i' < d0 -> 0 <= l < blocksize (tnth ts j') ->
+            i * rr + roff + j <> i' * rr + psum ts j' + l
+            by (0 <= psum ts j' /\ psum ts j' + l < roff
+                /\ 0 <= i * rr + roff + j) } ;
+          
+          (*qed*)
+          (* Copy one value. *)
+          r.t_data[i * rr + roff + j] <- a.t_data[i * b + j]
+        done ;
+        (* FIX B : merge "rows < i" + "row i" *)
+        (*proof*)
+        assert { forall i' l. 0 <= i' < i + 1 -> 0 <= l < b ->
+          value_at r.t_data (i' * rr + roff + l) = value_at a.t_data (i' * b + l)
+          by (i' < i \/ i' = i) } ;
+        (*qed*)
+      done ;
+      (* FIX C : merge "inputs < k" + "input k" *)
+      (*proof*)
+      assert { forall j i l.
+          0 <= j < k + 1 -> 0 <= i < d0 -> 0 <= l < blocksize (tnth ts j) ->
+        value_at r.t_data (i * rr + psum ts j + l)
+        = value_at (tnth ts j).t_data (i * blocksize (tnth ts j) + l)
+        by (j < k \/ j = k) } ;
+      (*qed*)
+      (* Move the place after the block of this input. *)
+      roff <- roff + b
+    done
+     (*proof*)
+    ; assert { Int32.to_int d0 = dim0 h.dims }
+    ; assert { tensor_dim r = cdims h (tensor_list ts 0 (Int32.to_int n)) }
+    ; assert { 1 <= Int32.to_int n }
+    ; assert { Int32.to_int rr = psum ts (Int32.to_int n) }
+    ; assert { forall j i l.
+        0 <= j < Int32.to_int n -> 0 <= i < dim0 h.dims ->
+        0 <= l < blocksize (tnth ts j) ->
+        value_at r.t_data (i * Int32.to_int rr + psum ts j + l)
+        = value_at (tnth ts j).t_data (i * blocksize (tnth ts j) + l) }
+    ; concat_forall h ts (Int32.to_int n) r.t_data (Int32.to_int rr) (tensor_dim r)
+    ; assert { tensor r == opconcat (tensor_list ts 0 n) }
+    (*qed*)
+
+end

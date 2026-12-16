@@ -1,0 +1,16 @@
+{
+  "profile": [
+    { "prover": "z3@4.13.4", "size": 34, "time": 0.538 },
+    { "prover": "cvc5@1.2.1", "size": 50, "time": 0.537 },
+    { "prover": "alt-ergo@2.5.4", "size": 17, "time": 0.525 }
+  ],
+  "proofs": {
+    "CTensorMul": {
+      "ctensor_mul": { "prover": "alt-ergo@2.5.4", "time": 0.567 }
+    },
+    "OPMul": {
+      "dmul": { "prover": "alt-ergo@2.5.4", "time": 0.007 },
+      "opmul": { "prover": "alt-ergo@2.5.4", "time": 0.011 }
+    }
+  }
+}

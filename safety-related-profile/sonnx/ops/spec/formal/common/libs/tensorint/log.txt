@@ -1,0 +1,140 @@
+Entering directory '/home/mariem'
+"soonx/working-groups/safety-related-profile/sonnx/ops/spec/formal/common/libs/tensorint/mint.mlw", line 64, characters 8-16: proof failed
+Goal swrap_id: ✘
+[soonx/working-groups/safety-related-profile/sonnx/ops/spec/formal/common/libs/tensorint/mint.mlw:65]
+--------------------------- Local Context ---------------------------
+
+constant bits : int
+
+axiom bits_pos : bits > 0
+
+constant modulus : int = power 2 bits
+
+function uwrap (v:int) : int = mod v modulus
+
+function swrap (v:int) : int =
+  let m = uwrap v in if m < div modulus 2 then m else m - modulus
+
+axiom modulus_pos : 0 < modulus
+
+axiom uwrap_bounds : forall v:int. 0 <= uwrap v /\ uwrap v < modulus
+
+axiom swrap_bounds :
+  forall v:int. (- div modulus 2) <= swrap v /\ swrap v < div modulus 2
+
+axiom uwrap_id : forall v:int. 0 <= v /\ v < modulus -> uwrap v = v
+
+------------------------------- Goal --------------------------------
+
+goal swrap_id :
+  forall v:int. (- div modulus 2) <= v /\ v < div modulus 2 -> swrap v = v
+
+---------------------------------------------------------------------
+"soonx/working-groups/safety-related-profile/sonnx/ops/spec/formal/common/libs/tensorint/mint.mlw", line 72, characters 8-19: proof failed
+Goal uwrap_assoc: ✘
+[soonx/working-groups/safety-related-profile/sonnx/ops/spec/formal/common/libs/tensorint/mint.mlw:73]
+--------------------------- Local Context ---------------------------
+
+constant bits : int
+
+axiom bits_pos : bits > 0
+
+constant modulus : int = power 2 bits
+
+function uwrap (v:int) : int = mod v modulus
+
+function swrap (v:int) : int =
+  let m = uwrap v in if m < div modulus 2 then m else m - modulus
+
+axiom modulus_pos : 0 < modulus
+
+axiom uwrap_bounds : forall v:int. 0 <= uwrap v /\ uwrap v < modulus
+
+axiom swrap_bounds :
+  forall v:int. (- div modulus 2) <= swrap v /\ swrap v < div modulus 2
+
+axiom uwrap_id : forall v:int. 0 <= v /\ v < modulus -> uwrap v = v
+
+axiom swrap_id :
+  forall v:int. (- div modulus 2) <= v /\ v < div modulus 2 -> swrap v = v
+
+axiom uwrap_comm : forall a:int, b:int. uwrap (a + b) = uwrap (b + a)
+
+------------------------------- Goal --------------------------------
+
+goal uwrap_assoc :
+  forall a:int, b:int, c:int.
+   uwrap (uwrap (a + b) + c) = uwrap (a + uwrap (b + c))
+
+---------------------------------------------------------------------
+"/home/mariem/.opam/4.13.0/share/why3/stdlib/mach/int.mlw", line 78, characters 8-22: proof failed
+Goal extensionality: ✘
+--------------------------- Local Context ---------------------------
+
+type int8 = <range -128 127>
+
+function int8'int int8 : int
+
+constant int8'maxInt : int = 127
+
+constant int8'minInt : int = (- 128)
+
+predicate int8'eq (a:int8) (b:int8) = int8'int a = int8'int b
+
+axiom int8'inj : forall a:int8, b:int8. int8'eq a b -> a = b
+
+constant min_int8 : int = (- 0x80)
+
+constant max_int8 : int = 0x7F
+
+function to_int (x:int8) : int = int8'int x
+
+predicate in_bounds (n:int) = min_int8 <= n /\ n <= max_int8
+
+axiom to_int_in_bounds : forall n:int8. in_bounds n
+
+------------------------------- Goal --------------------------------
+
+goal extensionality : forall x:int8, y:int8. int8'int x = int8'int y -> x = y
+
+---------------------------------------------------------------------
+"/home/mariem/.opam/4.13.0/share/why3/stdlib/mach/int.mlw", line 78, characters 8-22: proof failed
+Goal extensionality: ✘
+--------------------------- Local Context ---------------------------
+
+type uint8 = <range 0 255>
+
+function uint8'int uint8 : int
+
+constant uint8'maxInt : int = 255
+
+constant uint8'minInt : int = 0
+
+predicate uint8'eq (a:uint8) (b:uint8) = uint8'int a = uint8'int b
+
+axiom uint8'inj : forall a:uint8, b:uint8. uint8'eq a b -> a = b
+
+constant min_uint8 : int = 0x0
+
+constant max_uint8 : int = 0xFF
+
+function to_int1 (x:uint8) : int = uint8'int x
+
+predicate in_bounds1 (n:int) = min_uint8 <= n /\ n <= max_uint8
+
+axiom to_int_in_bounds1 : forall n:uint8. in_bounds1 n
+
+------------------------------- Goal --------------------------------
+
+goal extensionality1 :
+  forall x:uint8, y:uint8. uint8'int x = uint8'int y -> x = y
+
+---------------------------------------------------------------------
+Theory soonx.working-groups.safety-related-profile.sonnx.ops.spec.formal.common.libs.tensorint.mint.Wrap: ✘ (21/23)
+Theory soonx.working-groups.safety-related-profile.sonnx.ops.spec.formal.common.libs.tensorint.mint.Int8: ✘ (1/2)
+Theory soonx.working-groups.safety-related-profile.sonnx.ops.spec.formal.common.libs.tensorint.mint.UInt8: ✘ (1/2)
+Theory soonx.working-groups.safety-related-profile.sonnx.ops.spec.formal.common.libs.tensorint.mint.WInt8: ✔ (2)
+Theory soonx.working-groups.safety-related-profile.sonnx.ops.spec.formal.common.libs.tensorint.mint.WUInt8: ✔ (2)
+Theory soonx.working-groups.safety-related-profile.sonnx.ops.spec.formal.common.libs.tensorint.mint.WInt32: ✔ (2)
+Theory soonx.working-groups.safety-related-profile.sonnx.ops.spec.formal.common.libs.tensorint.mint.WUInt32: ✔ (2)
+Leaving directory '/home/mariem'

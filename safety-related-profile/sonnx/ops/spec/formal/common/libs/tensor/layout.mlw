@@ -1,0 +1,126 @@
+(** # Memory layout of a tensor
+
+    A tensor is stored in one flat array.
+    This module links a coordinate list to a position in that array.
+    The layout is row-major, like C arrays.
+
+    Example with dims [2; 3; 4]:
+    - coordinates [1; 2; 3] map to 1 * 12 + 2 * 4 + 3 = 23.
+    - the last coordinate moves fastest.
+*)
+
+module CFlat
+  use tensor.std.Int
+  use tensor.std.List
+  use tensor.tensor.Range
+
+  (** ## Definitions *)
+
+  (** Position in the flat array for the coordinates [ks].
+      [ds] are the dimensions.
+      Each coordinate is multiplied by the size of the dimensions after it.
+      Invalid input gives 0. *)
+  function offset (ks ds : list int) : int =
+    match ks , ds with
+    | Cons k ks , Cons _ ds -> k * size ds + offset ks ds
+    | _ -> 0
+    end
+
+  (** Inverse of [offset].
+      Gives the coordinates for the flat position [p].
+      It uses division and modulo, one dimension at a time. *)
+  function index (p : int) (ds : list int) : list int =
+    match ds with
+    | Nil -> Nil
+    | Cons _ ds -> let n = size ds in Cons (div p n) (index (mod p n) ds)
+    end
+
+  (** ## Lemmas *)
+
+  (** A valid offset stays inside the array.
+      It is at least 0 and below the total size. *)
+  let rec lemma offset_size (ks ds : list int)
+    requires { valid ks ds }
+    ensures { 0 <= offset ks ds < size ds }
+    (*proof*)
+    variant { ds }
+    = match ks , ds with
+      | Cons k krs , Cons d drs ->
+        (* Induction on the tail of the lists. *)
+        offset_size krs drs ;
+        let p = offset ks ds in
+        let q = offset krs drs in
+        assert { p = size drs * k + q } ;
+        (* Bound the first term, since k is at most d - 1. *)
+        assert {
+             size drs * k
+          <= size drs * (d - 1)
+           = d * size drs - size drs
+        } ;
+      | _ -> ()
+      end
+    (*qed*)
+
+  (** [index] gives valid coordinates for any position in range. *)
+  let rec lemma index_range (p : int) (ds : list int)
+    requires { positive ds }
+    requires { 0 <= p < size ds }
+    ensures { valid (index p ds) ds }
+    (*proof*)
+    variant { ds }
+    = match ds with
+      | Nil -> ()
+      | Cons _ rds -> index_range (mod p (size rds)) rds
+      end
+    (*qed*)
+
+  (** Going from coordinates to offset, then back, gives the same coordinates.
+      So [offset] has [index] as a left inverse. *)
+  let rec lemma index_of_offset (ks ds : list int)
+    requires { valid ks ds }
+    ensures { index (offset ks ds) ds = ks }
+    (*proof*)
+    variant { ds }
+    = match ks , ds with
+      | Cons k rks , Cons _ rds ->
+          index_of_offset rks rds ;
+          let p = offset ks ds in
+          let n = size rds in
+          let q = offset rks rds in
+          (* Euclidean division is unique: p = k * n + q with q below n. *)
+          euclide p k n q ;
+      | _ -> ()
+      end
+    (*qed*)
+
+  (** Going from offset to coordinates, then back, gives the same offset.
+      So [index] has [offset] as a left inverse. *)
+  let rec lemma offset_of_index (p : int) (ds : list int)
+    requires { positive ds }
+    requires { 0 <= p < size ds }
+    ensures { offset (index p ds) ds = p }
+    (*proof*)
+    variant { ds }
+    = match ds with
+      | Nil -> ()
+      | Cons _ rds ->
+        let n = size rds in
+        offset_of_index (mod p n) rds
+      end
+    (*qed*)
+
+  (** Adding one coordinate [k] at the end, and one dimension [d] at the end.
+      The new offset is the old offset times [d], plus [k].
+      This is the step used by the C loop in [coffset]. *)
+  let rec lemma offset_push (ks ds : list int) (k d : int)
+    requires { valid ks ds }
+    ensures { offset (push ks k) (push ds d) = offset ks ds * d + k }
+    (*proof*)
+    variant { ks }
+    = match ks , ds with
+      | Cons _ krs , Cons _ drs -> offset_push krs drs k d
+      | _ -> ()
+      end
+    (*qed*)
+
+end
