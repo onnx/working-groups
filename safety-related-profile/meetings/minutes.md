@@ -3,7 +3,7 @@
 - To be completed.
 ## Agenda 
 - News about the [workshop](https://evenium.events/nhk0cwn5) (Eric)
-- Status of progress on informal/formal specs, code generation a,nd interagtion (Mariem)
+- Status of progress on informal/formal specs, code generation and integration  (Mariem)
 - Activities of the local working group (see minutes [here](../meetings/Local%20WGs/Tlse/agenda.md)). 
 ### Previous actions
 - [ ] (010726-2, Eric) Organize a meeting with the Operator SIG (contact: Ram)
@@ -25,7 +25,6 @@
 - [ ] (1103-7) Complete tests on **Conv** as they have been done on **MaxPool** (after action 1103-2 is closed)
 - [ ] (2801-3, all) Check how NaNs are addressed in the completed operators. They shouldn't be treated as "errors". Update the guidelines accordingly.
   - On 15/07: This is part of the larger problem of validating all spec wrt the (updated) guidelines... 
-
 
 # 2026/10/21
 ## Participants
