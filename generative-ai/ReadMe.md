@@ -2,11 +2,13 @@
 
 # ONNX Generative AI Working Group (WG)
 
-This repository is where the ONNX Generative AI (GenAI) WG will capture various artifacts and deliverables.
+The GenAI working group has concluded, and its work continues in the ONNX Operators SIG. The recurring WG meetings have ended. To participate in GenAI discussions, join the [Operators SIG meetings](https://github.com/onnx/sigs/tree/main/operators#sig-meeting-info).
+
+This directory preserves the group's [meeting notes](meetings/), [GenAI interfaces](genai-interfaces/), and the link to its [Slack discussions](https://lfaifoundation.slack.com/archives/C08MERYU84T).
 
 ## Objective
 
-As discussed in the ONNX steering committee meeting on 4/2/2025 ([meeting minutes](https://github.com/onnx/steering-committee/blob/main/meeting-notes/2025/20250402.md#growing-onnx-with-evolving-needs)), we are establishing this working group to address the evolving needs of ONNX to support Generative AI. The scope of this working group includes, but not limited to:
+The working group formed to expand ONNX support for generative AI, as discussed in the [April 2, 2025 steering committee meeting](https://github.com/onnx/steering-committee/blob/main/meeting-notes/2025/20250402.md#growing-onnx-with-evolving-needs). Its scope included ONNX functions and operators as well as generative AI pipelines.
 
 ### ONNX Functions and Operators
 
@@ -26,25 +28,8 @@ As discussed in the ONNX steering committee meeting on 4/2/2025 ([meeting minute
 - Provide pipeline optimizations including decoding strategies, kv cache management, efficient parallelism and batching techniques 
 - Explore constructs needed for building Agentic and reasoning workflows
 
-## Working Group Status
-**ACTIVE**
-
-# Slack channel
-https://lfaifoundation.slack.com/archives/C08MERYU84T
-
-# WG Lead(s)
+## Former WG leads
 
 * Yamini Nimmagadda (Intel)
 * Javier E Martinez (Intel)
 * Ganesan Ramalingam (Microsoft)
-
-# Logistics
-
-* WG leads will drive the meeting.
-* Meeting annoucements will be posted in our Slack channel: https://lfaifoundation.slack.com/archives/C08MERYU84T
-* Feedbacks and topic requests are welcome from everyone.
-* Documents and artifacts: https://github.com/onnx/working-groups/tree/main/generative-ai 
-
-# Meeting notes
-
-The meeting notes can be found [here](https://github.com/onnx/working-groups/tree/main/generative-ai/meetings)
