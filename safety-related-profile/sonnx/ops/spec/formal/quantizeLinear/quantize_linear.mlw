@@ -1,0 +1,173 @@
+(* QuantizeLinear (float -> uint8), formal specification.
+   Tags [E_QUANTIZELINEAR_UINT8_...] refer to the informal specification.
+
+   Equation [E_QUANTIZELINEAR_UINT8_FUNC_0010]:
+     Y[i] = clamp(round(X[i] / y_scale) + y_zero_point, 0, 255)
+
+   In short:
+   - Divide each float by the scale.
+   - Round to the nearest integer. A tie goes to the even integer.
+   - Add the zero point.
+   - Saturate the result into 0..255.
+
+   Structure:
+     1. [OPQuantizeLinear]: the math meaning.
+     2. [CTensorQuantizeLinear]: the C implementation and its proof.
+*)
+
+(** The math meaning of QuantizeLinear. *)
+module OPQuantizeLinear
+  use tensor.tensor.Tensor
+  use int.Int
+  use int.ComputerDivision
+  use real.Real
+  use real.FromInt
+  use real.Truncate
+  use tensor.std.Cfloat
+  use tensor.tensor.Range
+
+(* [E_QUANTIZELINEAR_UINT8_FUNC_0010] term round(.)
+   Goal: round a real to the nearest integer, ties to even (the default
+   IEEE 754 rounding mode, as required by the informal definition of round *)
+
+  function round_half_even (x : real) : int =
+    (* f is the integer just below x. r is the distance from f to x. *)
+    let f = Truncate.floor x in
+    let r = Real.( x - FromInt.from_int f ) in
+    (* Below one half: round down. *)
+    if Real.( r < 0.5 ) then f
+    (* Above one half: round up. *)
+    else if Real.( r > 0.5 ) then Int.( f + 1 )
+    (* Exactly one half: go to the even neighbor. *)
+    else if mod f 2 = 0 then f else Int.( f + 1 )
+
+  (* [E_QUANTIZELINEAR_UINT8_FUNC_0010] term clamp(v, lo, hi) = min(max(v, lo), hi)
+   [E_QUANTIZELINEAR_UINT8_CONSTR_Y_0020] value range
+   Goal: saturate an integer into [lo, hi]. It is used with lo = 0 and hi = 255, the range of uint8. *)
+  function clamp (v lo hi : int) : int =
+    if Int.( v < lo ) then lo else if Int.( v > hi ) then hi else v
+
+(* [E_QUANTIZELINEAR_UINT8_FUNC_0010] value of Y[i] for one element
+   Goal: quantize one scalar v:
+   clamp(round(v / scale) + zero_point, 0, 255).
+   This is the equation of the informal specification, applied to one
+   element X[i]. *)
+  function quantize_value (v scale : real) (zero_point : int) : int =
+    clamp Int.( round_half_even (Real.( v / scale )) + zero_point ) 0 255
+
+(* [E_QUANTIZELINEAR_UINT8_FUNC_0010]
+   Goal: apply quantize_value to every element of the data of X, so that
+   Y[i] is the quantization of X[i] for every tensor index i. *)
+  let ghost function dquantize (x : tensor real) (scale : real) (zero_point : int) : data int
+    = fun ks -> quantize_value (x.data ks) scale zero_point
+
+ (* [E_QUANTIZELINEAR_UINT8_FUNC_0010] operator QuantizeLinear
+   Goal: define QuantizeLinear as the tensor with the same shape as X and
+   whose data is dquantize, under the constraints of the informal specification *)
+  let ghost function opquantizelinear (x : tensor real) (scale : real) (zero_point : int) : tensor int
+    requires { Real.( scale > 0.0 ) }                 (* [E_QUANTIZELINEAR_UINT8_CONSTR_YSCALE_0010] y_scale <> 0*)
+    requires { Int.( 0 <= zero_point <= 255 ) }       (* y_zero_point is a uint8 scalar *)
+    ensures { result.dims = x.dims }           (* [E_QUANTIZELINEAR_UINT8_CONSTR_X_0010], [E_QUANTIZELINEAR_UINT8_CONSTR_Y_0010] shape of Y = shape of X *)
+    ensures { result.data = dquantize x scale zero_point }   (* [E_QUANTIZELINEAR_UINT8_FUNC_0010] values of Y *)
+    (* The background goes through the same function as the values. *)
+    ensures { result.background = quantize_value x.background scale zero_point }
+    (*proof*)
+    = { dims = x.dims ;
+        data = dquantize x scale zero_point ;
+        background = quantize_value x.background scale zero_point }
+    (*qed*)
+
+end
+
+
+(*  The actual C-extractable QuantizeLinear kernel.
+    The input is a float tensor. The output is a uint8 tensor. *)
+module CTensorQuantizeLinear
+  use int.Int
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.std.Cfloat
+  use mach.int.Int32
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+  use tensor.layout.CFlat
+  use tensor.libvector.CIndex
+  use ref.Ref
+  use OPQuantizeLinear
+  use tensor.libtensor.CTensor
+  use tensorint.libtensor_int.CTensorUInt8
+  use tensorint.mint.WUInt8
+  use tensorint.mint.WInt32
+
+  (* Fused round+add+saturate in one double-precision step.
+     It models one C helper. Its result is exactly the math formula. *)
+  val function fquantize32 (x : float) (zp : Int32.int32) : Int32.int32
+    ensures { Int32.to_int result = clamp (round_half_even (to_real x) + Int32.to_int zp) 0 255 }
+
+  (* Saturating narrow of an int32 already known to lie in [0,255] *)
+  val function narrow8 (v : Int32.int32) : WUInt8.t
+    requires { Int32.( 0 <= v <= 255 ) }
+    ensures { WUInt8.to_int result = Int32.to_int v }
+
+  (* Quantize the tensor x into the tensor r.
+     - x: the float input.
+     - scale: a float, strictly above 0.
+     - zero_point: a uint8.
+     - r: the uint8 output, already allocated, with the same shape as x. *)
+  let ctensor_quantize_linear
+      (x : CTensor.ctensor) (scale : float) (zero_point : WUInt8.t) (r : CTensorUInt8.ctensor_ui8)
+    requires { CTensor.valid_tensor x }
+    requires { CTensorUInt8.valid_tensor r }
+    (* Same shape for input and output. *)
+    requires { CTensor.tensor_dim x = CTensorUInt8.tensor_dim r }
+    requires { Cfloat.zero .< scale }
+
+    (* The result has the shape of the abstract operator. *)
+    ensures  {
+      CTensorUInt8.tensor r
+        ~ opquantizelinear (CTensor.tensor x) (to_real scale) (WUInt8.to_int zero_point)
+    }
+
+    (* The result has the values of the abstract operator. *)
+    ensures  {
+      forall k. valid k (CTensorUInt8.tensor_dim r) ->
+        (CTensorUInt8.tensor r) k
+          = (opquantizelinear (CTensor.tensor x) (to_real scale) (WUInt8.to_int zero_point)) k
+    }
+    (*proof*)
+    =
+    (* Total number of values. *)
+    let m = cdim_size r.CTensorUInt8.t_dims r.CTensorUInt8.t_rank in
+    for i = 0 to m-1 do
+     
+      (* Each cell before i already holds the quantized value. *)
+      invariant { forall k. 0 <= k < i ->
+        WUInt8.to_int (value_at r.CTensorUInt8.t_data k)
+          = quantize_value (value_at x.CTensor.t_data k) (to_real scale) (WUInt8.to_int zero_point) }
+
+      let v = x.CTensor.t_data[i] in
+      (* The zero point, widened to int32. *)
+      let wz = WUInt8.widen32 zero_point in
+     
+      (* Divide, round, add the zero point and saturate to 0..255. *)
+      let c = fquantize32 (v ./ scale) wz in
+
+      (* narrow8's precondition `0 <= Int32.to_int c <= 255` holds automatically *)
+      r.CTensorUInt8.t_data[i] <- narrow8 c
+    done
+    ;
+    (* Lift the loop invariant (valid for every index) to both postconditions. *)
+    assert {
+      CTensorUInt8.tensor r
+        ~ opquantizelinear (CTensor.tensor x) (to_real scale) (WUInt8.to_int zero_point)
+    }
+    ;
+  
+    assert {
+      forall k. valid k (CTensorUInt8.tensor_dim r) ->
+        (CTensorUInt8.tensor r) k
+          = (opquantizelinear (CTensor.tensor x) (to_real scale) (WUInt8.to_int zero_point)) k
+    }
+    (*qed*)
+
+end

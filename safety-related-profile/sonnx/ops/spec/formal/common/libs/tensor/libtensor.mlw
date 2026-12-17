@@ -1,0 +1,175 @@
+(** # C tensors
+
+    This module models a tensor stored in C memory.
+    It links the C data to the abstract [tensor] type.
+    Then it proves that C functions do the right thing.
+
+    A C tensor has three parts:
+    - a rank (the number of dimensions),
+    - an array of dimensions,
+    - an array of float values (flat, row-major).
+*)
+
+module CTensor
+  use tensor.std.Int
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.std.Cfloat
+  use mach.int.Int32
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+  use tensor.layout.CFlat
+  use tensor.libvector.CIndex
+  
+
+  (** ## Types *)
+
+  (** A C array of floats. *)
+  type farray = ptr float
+
+  (** A tensor in C memory. *)
+  type ctensor = {
+    t_rank : int32 ;      (* number of dimensions *)
+    t_dims : iarray ;     (* the dimensions, [t_rank] values *)
+    t_data : farray ;     (* the values, flat *)
+  }
+
+  (** ## Logical view of a C tensor *)
+
+  (** The dimensions as a list. *)
+  function tensor_dim (t : ctensor) : list int = ivector t.t_dims t.t_rank
+
+  (** The total number of values. *)
+  function tensor_size (t : ctensor) : int = vdim t.t_dims t.t_rank
+
+  (** The coordinates [k] fit inside the dimensions of [t]. *)
+  predicate valid_index (k : list int) (t : ctensor) = valid k (tensor_dim t)
+
+  (** A tensor of rank 0 is used as the empty tensor.
+      It is the result when allocation fails. *)
+  predicate empty_tensor (t : ctensor) = t.t_rank = 0
+
+  (** A tensor is valid when:
+      - its dimensions are valid,
+      - its data array has room for all values,
+      - its data array can be written. *)
+  predicate valid_tensor (t : ctensor) =
+    dimension t.t_dims t.t_rank /\
+    valid_range t.t_data 0 (tensor_size t) /\
+    writable t.t_data
+
+  (** Position of the coordinates [k] in the data array. *)
+  function tensor_offset (k : list int) (t : ctensor) : int = offset k (tensor_dim t)
+
+  (** Value at coordinates [k].
+      Outside the dimensions, the value is 0.0. *)
+  function tensor_value_at (k : list int) (t : ctensor) : real =
+    if valid_index k t then
+      value_at t.t_data (tensor_offset k t)
+    else 0.0
+
+  (** The value function of [t], as a map from coordinates to reals. *)
+  function tensor_value (t : ctensor) : list int -> real =
+    fun k -> tensor_value_at k t
+
+  (** Same as [tensor_value], but as booleans.
+      A value is true when it is above 0.0. *)
+  function tensor_valueb (t : ctensor) : list int -> bool =
+    fun k -> Real.(tensor_value_at k t > 0.0)
+
+  (** ## Abstraction to the tensor type *)
+
+  (** Ghost view of a valid C tensor as a real tensor.
+      The background value is 0.0.
+      Used only in specifications. *)
+  let ghost function tensor (t : ctensor) : tensor real
+    (*proof*)
+    requires { valid_tensor t }
+    ensures { result.dims = tensor_dim t }
+    ensures { result.data = tensor_value t }
+    ensures { result.background = 0.0 }
+    (*qed*)
+    = {
+      dims = pure { tensor_dim t } ;
+      data = pure { tensor_value t } ;
+      background = 0.0 ;
+    }
+
+  (** Ghost view of a valid C tensor as a boolean tensor.
+      The background value is false. *)
+  let ghost function tensorb (t : ctensor) : tensor bool
+    (*proof*)
+    requires { valid_tensor t }
+    ensures { result.dims = tensor_dim t }
+    ensures { result.data = tensor_valueb t }
+    ensures { result.background = false }
+    (*qed*)
+    = {
+      dims = pure { tensor_dim t } ;
+      data = pure { tensor_valueb t } ;
+      background = false ;
+    }
+
+  (** ## C functions *)
+
+  (** Allocate a tensor with dimensions [ds] and rank [n].
+      The values are not set.
+      If malloc fails, the rank is 0 (empty tensor).
+      Otherwise the tensor is valid. *)
+  let ctensor_create (ds : iarray) (n : int32) : ctensor =
+    (*proof*)
+    requires { dimension ds n }
+    ensures { empty_tensor result \/ valid_tensor result }
+    ensures { empty_tensor result \/ result.t_rank = n }
+    ensures { empty_tensor result \/ result.t_dims = ds }
+    (*qed*)
+    (* Compute the number of values. *)
+    let m = cdim_size ds n in
+    (* Allocate the data. It may return null. *)
+    let vs = malloc (to_uint32 m) in
+    {
+      t_rank = if is_null vs then 0 else n ;
+      t_dims = ds ;
+      t_data = vs ;
+    }
+
+  (** Set every value to 0.0.
+      The result is the zero tensor. *)
+  let ctensor_clear (r : ctensor) =
+    requires { valid_tensor r }
+    ensures { tensor r = Tensor.zero 0.0 (tensor_dim r) }
+    let m = cdim_size r.t_dims r.t_rank in
+    for i = 0 to m-1 do
+      (*proof*)
+      (* All cells before i are already 0.0. *)
+      invariant { forall k. 0 <= k < i -> value_at r.t_data k = 0.0 }
+      (*qed*)
+      r.t_data[i] <- f32 0.0
+    done
+    (*proof*)
+    ; assert { tensor r == Tensor.zero 0.0 (tensor_dim r) }
+    (*qed*)
+
+  (** Set every value to [v].
+      The result is the constant tensor.
+      The background stays 0.0. *)
+  let ctensor_reset (r : ctensor) (v : float) =
+    requires { valid_tensor r }
+    ensures { tensor r = Tensor.const (to_real v) 0.0 (tensor_dim r) }
+    let m = cdim_size r.t_dims r.t_rank in
+    for i = 0 to m-1 do
+      (*proof*)
+      (* All cells before i are already v. *)
+      invariant { forall k. 0 <= k < i -> value_at r.t_data k = v }
+      (*qed*)
+      r.t_data[i] <- v
+    done
+    (*proof*)
+    ; assert { tensor r == Tensor.const (to_real v) 0.0 (tensor_dim r) }
+    (*qed*)
+
+
+
+
+end
+

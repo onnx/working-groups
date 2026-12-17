@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE why3session PUBLIC "-//Why3//proof session v5//EN"
+"https://www.why3.org/why3session.dtd">
+<why3session shape_version="6">
+<prover id="0" name="Alt-Ergo" version="2.5.4" timelimit="0.011368" memlimit="1000"/>
+<file format="whyml" proved="true">
+<path name=".."/><path name="add.mlw"/>
+<theory name="OPAdd" proved="true">
+ <goal name="dadd&#39;vc" expl="VC for dadd" proved="true">
+ <proof prover="0" timelimit="0.00867"><result status="valid" time="0.008670" steps="0"/></proof>
+ </goal>
+ <goal name="opadd&#39;vc" expl="VC for opadd" proved="true">
+ <proof prover="0"><result status="valid" time="0.011368" steps="0"/></proof>
+ </goal>
+</theory>
+<theory name="CTensorAdd" proved="true">
+ <goal name="ctensor_add&#39;vc" expl="VC for ctensor_add" proved="true">
+ <proof prover="0" timelimit="0.501914"><result status="valid" time="0.501914" steps="0"/></proof>
+ </goal>
+</theory>
+</file>
+</why3session>

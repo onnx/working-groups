@@ -1,0 +1,426 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE why3session PUBLIC "-//Why3//proof session v5//EN"
+"https://www.why3.org/why3session.dtd">
+<why3session shape_version="6">
+<prover id="0" name="Alt-Ergo" version="2.5.4" timelimit="0.011987" memlimit="1000"/>
+<prover id="1" name="CVC5" version="1.2.1" timelimit="0.736333" memlimit="1000"/>
+<file format="whyml" proved="true">
+<path name=".."/><path name="libtensor_int.mlw"/>
+<theory name="CTensorInt8" proved="true">
+ <goal name="tensor&#39;vc" expl="VC for tensor" proved="true">
+ <proof prover="0" timelimit="0.05399"><result status="valid" time="0.053990" steps="0"/></proof>
+ </goal>
+ <goal name="ctensor_create_i8&#39;vc" expl="VC for ctensor_create_i8" proved="true">
+ <proof prover="1" timelimit="0.114484"><result status="valid" time="0.114484" steps="0"/></proof>
+ </goal>
+ <goal name="ctensor_clear_i8&#39;vc" expl="VC for ctensor_clear_i8" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_clear_i8&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.017586"><result status="valid" time="0.017586" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i8&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.025739"><result status="valid" time="0.025739" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i8&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.014045"><result status="valid" time="0.014045" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i8&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016912"><result status="valid" time="0.016912" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i8&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.029584"><result status="valid" time="0.029584" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i8&#39;vc.5" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.035236"><result status="valid" time="0.035236" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i8&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.926659"><result status="valid" time="0.926659" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i8&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.016968"><result status="valid" time="0.016968" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i8&#39;vc.8" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.017776"><result status="valid" time="0.017776" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="ctensor_reset_i8&#39;vc" expl="VC for ctensor_reset_i8" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_reset_i8&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.012586"><result status="valid" time="0.012586" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i8&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.019957"><result status="valid" time="0.019957" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i8&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.012593"><result status="valid" time="0.012593" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i8&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016613"><result status="valid" time="0.016613" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i8&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.02544"><result status="valid" time="0.025440" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i8&#39;vc.5" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.031333"><result status="valid" time="0.031333" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i8&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="1"><result status="valid" time="0.736333" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i8&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.016671"><result status="valid" time="0.016671" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i8&#39;vc.8" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.024979"><result status="valid" time="0.024979" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="ctensor_add_i8&#39;vc" expl="VC for ctensor_add_i8" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_add_i8&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.0164"><result status="valid" time="0.016400" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.020683"><result status="valid" time="0.020683" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.011492"><result status="valid" time="0.011492" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.031698"><result status="valid" time="0.031698" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.036096"><result status="valid" time="0.036096" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.5" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.019884"><result status="valid" time="0.019884" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.038378"><result status="valid" time="0.038378" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.7" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.045753"><result status="valid" time="0.045753" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.8" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.080836"><result status="valid" time="0.080836" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i8&#39;vc.9" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.033955"><result status="valid" time="0.033955" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+</theory>
+<theory name="CTensorUInt8" proved="true">
+ <goal name="tensor&#39;vc" expl="VC for tensor" proved="true">
+ <proof prover="0" timelimit="0.054548"><result status="valid" time="0.054548" steps="0"/></proof>
+ </goal>
+ <goal name="ctensor_create_ui8&#39;vc" expl="VC for ctensor_create_ui8" proved="true">
+ <proof prover="1" timelimit="0.10318"><result status="valid" time="0.103180" steps="0"/></proof>
+ </goal>
+ <goal name="ctensor_clear_ui8&#39;vc" expl="VC for ctensor_clear_ui8" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_clear_ui8&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.015309"><result status="valid" time="0.015309" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui8&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.020725"><result status="valid" time="0.020725" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui8&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.012999"><result status="valid" time="0.012999" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui8&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.013657"><result status="valid" time="0.013657" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui8&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.029419"><result status="valid" time="0.029419" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui8&#39;vc.5" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.029017"><result status="valid" time="0.029017" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui8&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.745051"><result status="valid" time="0.745051" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui8&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.017427"><result status="valid" time="0.017427" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui8&#39;vc.8" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.022185"><result status="valid" time="0.022185" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="ctensor_reset_ui8&#39;vc" expl="VC for ctensor_reset_ui8" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_reset_ui8&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.015788"><result status="valid" time="0.015788" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui8&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.020427"><result status="valid" time="0.020427" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui8&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.01194"><result status="valid" time="0.011940" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui8&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016271"><result status="valid" time="0.016271" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui8&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.02522"><result status="valid" time="0.025220" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui8&#39;vc.5" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.029121"><result status="valid" time="0.029121" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui8&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.721162"><result status="valid" time="0.721162" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui8&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.017115"><result status="valid" time="0.017115" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui8&#39;vc.8" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.023621"><result status="valid" time="0.023621" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="ctensor_add_ui8&#39;vc" expl="VC for ctensor_add_ui8" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_add_ui8&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016178"><result status="valid" time="0.016178" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.02148"><result status="valid" time="0.021480" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.011649"><result status="valid" time="0.011649" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.035429"><result status="valid" time="0.035429" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.036499"><result status="valid" time="0.036499" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.5" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016018"><result status="valid" time="0.016018" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.049208"><result status="valid" time="0.049208" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.7" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.049705"><result status="valid" time="0.049705" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.8" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.123225"><result status="valid" time="0.123225" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui8&#39;vc.9" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.026999"><result status="valid" time="0.026999" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+</theory>
+<theory name="CTensorInt32" proved="true">
+ <goal name="tensor&#39;vc" expl="VC for tensor" proved="true">
+ <proof prover="0" timelimit="0.056141"><result status="valid" time="0.056141" steps="0"/></proof>
+ </goal>
+ <goal name="ctensor_create_i32&#39;vc" expl="VC for ctensor_create_i32" proved="true">
+ <proof prover="1" timelimit="0.10597"><result status="valid" time="0.105970" steps="0"/></proof>
+ </goal>
+ <goal name="ctensor_clear_i32&#39;vc" expl="VC for ctensor_clear_i32" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_clear_i32&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.013587"><result status="valid" time="0.013587" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i32&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.019532"><result status="valid" time="0.019532" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i32&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.012012"><result status="valid" time="0.012012" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i32&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.017272"><result status="valid" time="0.017272" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i32&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.026503"><result status="valid" time="0.026503" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i32&#39;vc.5" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.029976"><result status="valid" time="0.029976" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i32&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="1" timelimit="1.23178"><result status="valid" time="1.231782" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i32&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.015105"><result status="valid" time="0.015105" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_i32&#39;vc.8" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.023273"><result status="valid" time="0.023273" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="ctensor_reset_i32&#39;vc" expl="VC for ctensor_reset_i32" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_reset_i32&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.015133"><result status="valid" time="0.015133" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i32&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.021886"><result status="valid" time="0.021886" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i32&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.014029"><result status="valid" time="0.014029" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i32&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016898"><result status="valid" time="0.016898" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i32&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.030088"><result status="valid" time="0.030088" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i32&#39;vc.5" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.035087"><result status="valid" time="0.035087" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i32&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.924167"><result status="valid" time="0.924167" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i32&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.017104"><result status="valid" time="0.017104" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_i32&#39;vc.8" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.023565"><result status="valid" time="0.023565" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="ctensor_add_i32&#39;vc" expl="VC for ctensor_add_i32" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_add_i32&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.014236"><result status="valid" time="0.014236" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.021998"><result status="valid" time="0.021998" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.013091"><result status="valid" time="0.013091" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.046177"><result status="valid" time="0.046177" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.045278"><result status="valid" time="0.045278" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.5" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.018931"><result status="valid" time="0.018931" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.043255"><result status="valid" time="0.043255" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.7" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.046313"><result status="valid" time="0.046313" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.8" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.116553"><result status="valid" time="0.116553" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_i32&#39;vc.9" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.030542"><result status="valid" time="0.030542" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+</theory>
+<theory name="CTensorUInt32" proved="true">
+ <goal name="tensor&#39;vc" expl="VC for tensor" proved="true">
+ <proof prover="0" timelimit="0.05604"><result status="valid" time="0.056040" steps="0"/></proof>
+ </goal>
+ <goal name="ctensor_create_ui32&#39;vc" expl="VC for ctensor_create_ui32" proved="true">
+ <proof prover="1" timelimit="0.111557"><result status="valid" time="0.111557" steps="0"/></proof>
+ </goal>
+ <goal name="ctensor_clear_ui32&#39;vc" expl="VC for ctensor_clear_ui32" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_clear_ui32&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0"><result status="valid" time="0.011987" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui32&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.021133"><result status="valid" time="0.021133" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui32&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.012193"><result status="valid" time="0.012193" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui32&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016844"><result status="valid" time="0.016844" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui32&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.0237"><result status="valid" time="0.023700" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui32&#39;vc.5" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.031537"><result status="valid" time="0.031537" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui32&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.927259"><result status="valid" time="0.927259" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui32&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.015129"><result status="valid" time="0.015129" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_clear_ui32&#39;vc.8" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.024696"><result status="valid" time="0.024696" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="ctensor_reset_ui32&#39;vc" expl="VC for ctensor_reset_ui32" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_reset_ui32&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.016535"><result status="valid" time="0.016535" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui32&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.018886"><result status="valid" time="0.018886" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui32&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.012985"><result status="valid" time="0.012985" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui32&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.014535"><result status="valid" time="0.014535" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui32&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.024228"><result status="valid" time="0.024228" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui32&#39;vc.5" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.030981"><result status="valid" time="0.030981" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui32&#39;vc.6" expl="assertion" proved="true">
+  <proof prover="1" timelimit="0.92429"><result status="valid" time="0.924290" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui32&#39;vc.7" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.017181"><result status="valid" time="0.017181" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_reset_ui32&#39;vc.8" expl="out of loop bounds" proved="true">
+  <proof prover="0" timelimit="0.024591"><result status="valid" time="0.024591" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="ctensor_add_ui32&#39;vc" expl="VC for ctensor_add_ui32" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="ctensor_add_ui32&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.013213"><result status="valid" time="0.013213" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.1" expl="integer overflow" proved="true">
+  <proof prover="0" timelimit="0.02083"><result status="valid" time="0.020830" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.2" expl="loop invariant init" proved="true">
+  <proof prover="0" timelimit="0.009907"><result status="valid" time="0.009907" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.033363"><result status="valid" time="0.033363" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.037062"><result status="valid" time="0.037062" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.5" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.019436"><result status="valid" time="0.019436" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="0" timelimit="0.040788"><result status="valid" time="0.040788" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.7" expl="loop invariant preservation" proved="true">
+  <proof prover="0" timelimit="0.049992"><result status="valid" time="0.049992" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.8" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.127206"><result status="valid" time="0.127206" steps="0"/></proof>
+  </goal>
+  <goal name="ctensor_add_ui32&#39;vc.9" expl="postcondition" proved="true">
+  <proof prover="0" timelimit="0.025056"><result status="valid" time="0.025056" steps="0"/></proof>
+  </goal>
+ </transf>
+ </goal>
+</theory>
+</file>
+</why3session>
