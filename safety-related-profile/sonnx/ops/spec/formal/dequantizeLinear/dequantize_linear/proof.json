@@ -1,0 +1,35 @@
+{
+  "profile": [
+    { "prover": "z3@4.13.4", "size": 34, "time": 0.538 },
+    { "prover": "cvc5@1.2.1", "size": 50, "time": 0.537 },
+    { "prover": "alt-ergo@2.5.4", "size": 17, "time": 0.525 }
+  ],
+  "proofs": {
+    "CTensorDequantizeLinear": {
+      "ctensor_dequantize_linear": {
+        "tactic": "split_vc",
+        "children": [
+          { "prover": "alt-ergo@2.5.4", "time": 0.015 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.021 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.011 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.047 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.023 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.051 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.061 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.037 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.016 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.019 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.019 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.093 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.017 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.019 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.035 }
+        ]
+      }
+    },
+    "OPDequantizeLinear": {
+      "ddequantize": { "prover": "alt-ergo@2.5.4", "time": 0.016 },
+      "opdequantizelinear": { "prover": "alt-ergo@2.5.4", "time": 0.02 }
+    }
+  }
+}

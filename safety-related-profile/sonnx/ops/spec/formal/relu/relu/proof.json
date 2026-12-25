@@ -1,0 +1,31 @@
+{
+  "profile": [
+    { "prover": "z3@4.13.4", "size": 34, "time": 0.538 },
+    { "prover": "cvc5@1.2.1", "size": 50, "time": 0.537 },
+    { "prover": "alt-ergo@2.5.4", "size": 17, "time": 0.525 }
+  ],
+  "proofs": {
+    "CTensorReLU": {
+      "ctensor_relu": {
+        "tactic": "split_vc",
+        "children": [
+          { "prover": "alt-ergo@2.5.4", "time": 0.01 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.015 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.014 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.033 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.032 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.016 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.022 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.05 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.066 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.017 },
+          { "prover": "alt-ergo@2.5.4", "time": 0.016 }
+        ]
+      }
+    },
+    "OPReLU": {
+      "drelu": { "prover": "alt-ergo@2.5.4", "time": 0.008 },
+      "oprelu": { "prover": "alt-ergo@2.5.4", "time": 0.009 }
+    }
+  }
+}

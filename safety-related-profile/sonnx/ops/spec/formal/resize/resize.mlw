@@ -1,0 +1,941 @@
+(** Formal specification of ONNX Resize (SONNX restriction set)
+
+    Informal specification: resize.md (Resize version 19), with
+      mode                           = "nearest"
+      nearest_mode                   = "floor"
+      coordinate_transformation_mode = "asymmetric"
+      axes                           = [2,3]
+      keep_aspect_ratio_policy       = "stretch"   (irrelevant with scales)
+      cubic_coeff_a / exclude_outside / extrapolation_value / antialias
+                                     = -0.75 / 0 / 0.0 / 0 (irrelevant here)
+    Inputs: X (4-D tensor), scales (2 values: along axis 2 and axis 3).
+    Inputs roi and sizes are not used.
+
+      Y[b,c,m,n] = X[b, c, floor (m / scales[0]), floor (n / scales[1])]
+      dY = (dX0, dX1, floor (dX2 * scales[0]), floor (dX3 * scales[1]))
+*)
+
+(** Abstract binary32 operations [E_RESIZE_FLOAT_FUNC_0010].
+
+    The informal specification states that dY and the indices are computed
+    in float arithmetic: dY = floor (dX *(f) scale), i = floor (m /(f) scale),
+    where dX and m are first converted to float. *)
+module Fl32
+  use int.Int
+  use real.Real
+  use real.FromInt
+
+  function fl_int (n : int) : real
+  function fl_mul (a b : real) : real
+  function fl_div (a b : real) : real
+
+  (** Integers up to 2^24 are exactly representable in binary32. *)
+  axiom fl_int_exact :
+    forall n : int. Int.( -16777216 <= n /\ n <= 16777216 ) ->
+      fl_int n = FromInt.from_int n
+
+  (** Rounding is monotone and preserves the sign. *)
+  axiom fl_int_nonneg :
+    forall n : int. Int.( 0 <= n ) -> Real.( 0.0 <= fl_int n )
+
+  axiom fl_div_nonneg :
+    forall a b : real. Real.( 0.0 <= a /\ 0.0 < b ) -> Real.( 0.0 <= fl_div a b )
+end
+
+(* Abstract spec (OPResize): shape of Y and value of each cell of Y. *)
+module OPResize
+  use int.Int
+  use real.Real
+  use real.FromInt
+  use real.Truncate
+  use tensor.std.List
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+  use Fl32
+
+  (** Restriction [R1]: input tensor with 4 dimensions
+      (batch, channel, 2 spatial axes). *)
+  predicate rank4 (ds : list int) =
+    match ds with
+    | Cons _ (Cons _ (Cons _ (Cons _ Nil))) -> true
+    | _ -> false
+    end
+
+    (* [E_RESIZE_FLOAT_FUNC_0010] Output size on one axis:
+     floor(d * scale), computed as a float32 product. *)
+  function out_dim (d : int) (s : real) : int =
+    Truncate.floor (fl_mul (fl_int d) s)
+
+  (** [E_RESIZE_REAL_FUNC_0010] shape of Y. The batch and channel axes are
+      not resized. [s0] (resp. [s1]) is scales[0] (resp. scales[1]), i.e.,
+      the scale along axis 2 (resp. axis 3). *)
+  function resize_dims (ds : list int) (s0 s1 : real) : list int =
+    match ds with
+    | Cons n (Cons c (Cons h (Cons w Nil))) ->
+        Cons n (Cons c (Cons (out_dim h s0) (Cons (out_dim w s1) Nil)))
+    | _ -> ds
+    end
+
+(* [E_RESIZE_FLOAT_FUNC_0010] Source index for output position m.
+     asymmetric: m / scale (float32 division). floor: round down.
+     The result is clamped to d - 1, because the rounded division can give d.
+     d is the size of the input axis. *)
+  function src_index (m d : int) (s : real) : int =
+    let q = Truncate.floor (fl_div (fl_int m) s) in
+    if Int.( q < d - 1 ) then q else Int.( d - 1 )
+
+  (** Multi-index of X read to produce the element of Y at multi-index [ks]. *)
+  function src_coord (ds ks : list int) (s0 s1 : real) : list int =
+    match ds, ks with
+    | Cons _ (Cons _ (Cons h (Cons w Nil))),
+      Cons b (Cons c (Cons m (Cons n Nil))) ->
+        Cons b (Cons c (Cons (src_index m h s0) (Cons (src_index n w s1) Nil)))
+    | _ -> ks
+    end
+
+  (** The indices read in X always belong to X *)
+  let lemma src_index_range (m d : int) (s : real)
+    requires { Real.( s > 0.0 ) }
+    requires { Int.( 0 <= m ) }
+    requires { Int.( 0 < d ) }
+    ensures  { Int.( 0 <= src_index m d s < d ) }
+    (*proof*)
+    = assert { Real.( 0.0 <= fl_int m ) } ;
+      assert { Real.( 0.0 <= fl_div (fl_int m) s ) } ;
+      assert { Int.( 0 <= Truncate.floor (fl_div (fl_int m) s) ) }
+    (*qed*)
+
+  (* A valid index of Y gives a valid index of X. *)
+  let lemma src_coord_valid (ks ds : list int) (s0 s1 : real)
+    requires { rank4 ds }
+    requires { positive ds }
+    requires { Real.( s0 > 0.0 /\ s1 > 0.0 ) }
+    requires { valid ks (resize_dims ds s0 s1) }
+    ensures  { valid (src_coord ds ks s0 s1) ds }
+    (*proof*)
+    = match ks , ds with
+      | Cons _ (Cons _ (Cons m (Cons n Nil))) ,
+        Cons _ (Cons _ (Cons h (Cons w Nil))) ->
+          src_index_range m h s0 ;
+          src_index_range n w s1
+      | _ -> ()
+      end
+    (*qed*)
+
+  (* Data of Y: read X at src_coord inside the shape of Y. *)
+  let ghost function dresize (x : tensor 'a) (s0 s1 : real) : data 'a =
+    let yd = resize_dims x.dims s0 s1 in
+    fun ks -> if valid ks yd then x.data (src_coord x.dims ks s0 s1) else x.background
+
+  (** Reference tensor-level specification of Resize. *)
+  let ghost function opresize (x : tensor 'a) (s0 s1 : real) : tensor 'a
+    (* [R1] *)
+    requires { rank4 x.dims }
+    (* [E_RESIZE_REAL_CONSTR_SCALES_0010] *)
+    requires { Real.( s0 > 0.0 /\ s1 > 0.0 ) }
+    (* [E_RESIZE_REAL_CONSTR_SCALES_0030] non-empty output *)
+    requires { positive (resize_dims x.dims s0 s1) }
+    (* [E_RESIZE_REAL_CONSTR_Y_0010] *)
+    ensures  { result.dims = resize_dims x.dims s0 s1 }
+    (* [E_RESIZE_REAL_FUNC_0020] *)
+    ensures  { result.data = dresize x s0 s1 }
+    ensures  { result.background = x.background }
+    (*proof*)
+    = { dims = resize_dims x.dims s0 s1 ;
+        data = dresize x s0 s1 ;
+        background = x.background }
+    (*qed*)
+
+end
+
+(* Helper: every cell of a valid pointer is inside its allocated range. *)
+module ResizeRange
+  use int.Int
+  use tensor.std.Clib
+
+  let lemma range_cells (vp : ptr 'a) (n : int)
+    requires { valid_range vp 0 n }
+    ensures  { forall k. 0 <= k < n -> vp.min <= vp.offset + k < vp.max }
+    = ()
+end
+
+(* Float32 operations used by the C code. Each one is specified with Fl32. *)
+module FloatConv
+  use int.Int
+  use mach.int.Int32
+  use real.FromInt
+  use real.Truncate
+  use tensor.std.Cfloat
+  use Fl32
+
+  (* Convert int32 to float32. Exact up to 2^24. *)
+  val float_of_int32 (m : int32) : float
+    ensures { to_real result = fl_int (Int32.to_int m) }
+
+  (* [E_RESIZE_FLOAT_FUNC_0010] Float32 division (C operator /).
+     The quotient is rounded. *)
+  val fdiv32 (a b : float) : float
+    requires { to_real b <> 0.0 }
+    ensures  { to_real result = fl_div (to_real a) (to_real b) }
+
+  (** Float32 product, extracted as the C operator [*] on float. *)
+  val fmul32 (a b : float) : float
+    ensures  { to_real result = fl_mul (to_real a) (to_real b) }
+
+  (* Float to int32 (floor). The result must fit in int32. *)
+  val floor_to_int32 (x : float) : int32
+    requires { Int32.in_bounds (Truncate.floor (to_real x)) }
+    ensures  { Int32.to_int result = Truncate.floor (to_real x) }
+end
+
+(* ============================================================
+   Concrete part of Resize (C kernels)
+
+     ResizeIndex         index arithmetic lemmas, source-index function
+     CTensorResize       kernel for float32 tensors
+     CTensorResizeUInt8  kernel for uint8 tensors
+   ============================================================ *)
+
+(* Index arithmetic for off3, and the source-index function in C. *)
+module ResizeIndex
+  use int.Int
+  use mach.int.Int32
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.std.Cfloat
+  use tensor.tensor.Range
+  use tensor.layout.CFlat
+  use tensor.libvector.CIndex
+  use OPResize
+  use FloatConv
+  use Fl32
+
+  (** Flat offset of (plane p, row m, column n), planes of size d2 x d3. *)
+  function off3 (p m n d2 d3 : int) : int = (p * d2 + m) * d3 + n
+
+  (* ---------- elementary arithmetic ---------- *)
+ 
+ (* x <= x * y when x and y are at least 1. *)
+  let lemma le_mul (x y : int)
+    requires { 1 <= x } requires { 1 <= y }
+    ensures  { x <= x * y }
+    = assert { x * (y - 1) >= 0 }
+
+(* A product of non-negative numbers is non-negative. *)
+  let lemma nonneg_mul (x y : int)
+    requires { 0 <= x } requires { 0 <= y }
+    ensures  { 0 <= x * y }
+    = if x = 0 then () else if y = 0 then () else le_mul x y
+
+(* A product of positive numbers is at least each partial product. *)
+  let lemma prod_mono (a b c d : int)
+    requires { 1 <= a } requires { 1 <= b } requires { 1 <= c } requires { 1 <= d }
+    ensures  { a * b <= a * b * c * d /\ a * b * c <= a * b * c * d }
+    = le_mul a b ; le_mul (a * b) c ; le_mul (a * b * c) d
+
+(* If 0 <= i < d and 0 <= j < e, then 0 <= i*e + j < d*e. *)
+  let lemma mul_add_range (i j d e : int)
+    requires { 0 <= i < d } requires { 0 <= j < e }
+    ensures  { 0 <= i * e + j < d * e }
+    = assert { i * e <= (d - 1) * e = d * e - e }
+
+(** Uniqueness of the mixed-radix representation i*e + j. *)
+  let lemma mixed_inj (i j i' j' e : int)
+    requires { 0 <= j < e } requires { 0 <= j' < e }
+    requires { i * e + j = i' * e + j' }
+    ensures  { i = i' /\ j = j' }
+    = if i < i' then begin assert { (i + 1) * e <= i' * e } ; absurd end
+      else if i' < i then begin assert { (i' + 1) * e <= i * e } ; absurd end
+      else ()
+
+  (* ---------- flat offsets ---------- *)
+
+ (* off3 stays inside the data: 0 <= off3 < np*d2*d3. *)
+  let lemma off3_range (p m n np d2 d3 : int)
+    requires { 0 <= p < np } requires { 0 <= m < d2 } requires { 0 <= n < d3 }
+    ensures  { 0 <= off3 p m n d2 d3 < np * d2 * d3 }
+    = mul_add_range p m np d2 ;
+      mul_add_range (p * d2 + m) n (np * d2) d3
+
+ (** Bounds of every intermediate term of (p*d2 + m)*d3 + n.
+      They show that no int32 operation overflows when the offset is
+      computed step by step. *)
+  let lemma off3_bounds (p m n np a b : int)
+    requires { 0 <= p < np } requires { 0 <= m < a } requires { 0 <= n < b }
+    ensures  { 0 <= p * a /\ p * a + m < np * a /\ np * a <= np * a * b
+               /\ 0 <= (p * a + m) * b /\ (p * a + m) * b + n < np * a * b }
+    = mul_add_range p m np a ;
+      nonneg_mul p a ;
+      le_mul np a ;
+      le_mul (np * a) b ;
+      mul_add_range (p * a + m) n (np * a) b ;
+      nonneg_mul (p * a + m) b
+
+(* Each step of the offset computation fits in int32. *)
+  let lemma off3_fits (p m n np a b : int)
+    requires { 0 <= p < np } requires { 0 <= m < a } requires { 0 <= n < b }
+    requires { Int32.in_bounds (np * a * b) }
+    ensures  { Int32.in_bounds (p * a)
+               /\ Int32.in_bounds (p * a + m)
+               /\ Int32.in_bounds ((p * a + m) * b)
+               /\ Int32.in_bounds ((p * a + m) * b + n) }
+    = off3_bounds p m n np a b
+
+(* Computing the offset step by step gives off3. *)
+  let lemma off3_step (p m n a b t1 t2 t3 t4 : int)
+    requires { t1 = p * a } requires { t2 = t1 + m }
+    requires { t3 = t2 * b } requires { t4 = t3 + n }
+    ensures  { t4 = off3 p m n a b }
+    = assert { t2 = p * a + m } ;
+      assert { t3 = (p * a + m) * b }
+  
+(* From x = y, deduce x * z = y * z. *)
+  let ghost mul_eq_l (x y z : int)
+    requires { x = y }
+    ensures  { x * z = y * z }
+    = ()
+
+(* off3 is injective. *)
+  let lemma off3_inj (p m n p' m' n' d2 d3 : int)
+    requires { 0 <= m < d2 } requires { 0 <= m' < d2 }
+    requires { 0 <= n < d3 } requires { 0 <= n' < d3 }
+    requires { off3 p m n d2 d3 = off3 p' m' n' d2 d3 }
+    ensures  { p = p' /\ m = m' /\ n = n' }
+    = mixed_inj (p * d2 + m) n (p' * d2 + m') n' d3 ;
+      mixed_inj p m p' m' d2
+
+(** Two distinct (p,m,n) never share the same flat offset. *)
+  let lemma off3_fresh (p m n p' m' n' d2 d3 : int)
+    requires { 0 <= m < d2 } requires { 0 <= m' < d2 }
+    requires { 0 <= n < d3 } requires { 0 <= n' < d3 }
+    requires { p <> p' \/ m <> m' \/ n <> n' }
+    ensures  { off3 p m n d2 d3 <> off3 p' m' n' d2 d3 }
+    = if off3 p m n d2 d3 = off3 p' m' n' d2 d3 then off3_inj p m n p' m' n' d2 d3
+
+(** Row-major offset of a 4-D multi-index = off3 of plane b*d1+c.
+      Proved dimension by dimension (one unfolding of [offset] per step). *)
+  let lemma offset4 (b c m n d0 d1 d2 d3 : int)
+    ensures {
+      offset (Cons b (Cons c (Cons m (Cons n Nil))))
+             (Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil))))
+      = off3 (b * d1 + c) m n d2 d3 }
+    = assert { offset (Cons n Nil) (Cons d3 Nil) = n } ;
+      assert { offset (Cons m (Cons n Nil)) (Cons d2 (Cons d3 Nil)) = m * d3 + n } ;
+      assert { offset (Cons c (Cons m (Cons n Nil))) (Cons d1 (Cons d2 (Cons d3 Nil)))
+               = (c * d2 + m) * d3 + n } ;
+      (* Last step, split: the provers do not find this identity in one go. *)
+      assert { size (Cons d1 (Cons d2 (Cons d3 Nil))) = d1 * (d2 * d3) } ;
+      assert { offset (Cons b (Cons c (Cons m (Cons n Nil))))
+                      (Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil))))
+               = b * (d1 * (d2 * d3)) + ((c * d2 + m) * d3 + n) } ;
+      assert { ((b * d1 + c) * d2 + m) * d3
+               = (b * d1) * (d2 * d3) + (c * d2 + m) * d3 } ;
+      assert { (b * d1) * (d2 * d3) = b * (d1 * (d2 * d3)) } ;
+      assert { offset (Cons b (Cons c (Cons m (Cons n Nil))))
+                      (Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil))))
+               = ((b * d1 + c) * d2 + m) * d3 + n }
+
+(* Size of a rank-4 shape. *)
+  let lemma size4 (d0 d1 d2 d3 : int)
+    ensures { size (Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil)))) = d0 * d1 * d2 * d3 }
+    = ()
+
+(* A valid 4-D index gives a valid plane number, row and column. *)
+  let lemma valid4 (b c m n d0 d1 d2 d3 : int)
+    requires { valid (Cons b (Cons c (Cons m (Cons n Nil))))
+                     (Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil)))) }
+    ensures  { 0 <= b * d1 + c < d0 * d1 /\ 0 <= m < d2 /\ 0 <= n < d3 }
+    = mul_add_range b c d0 d1
+
+(* From the flat copy property to the multi-index property (any pointer type). *)
+    let lemma lift_cell_g (rd xd : ptr 'a) (d0 d1 d2 d3 e2 e3 : int)
+                        (sc0 sc1 : real) (ks : list int)
+    requires { forall p' m' n'. 0 <= p' < d0 * d1 -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                 value_at rd (off3 p' m' n' e2 e3)
+                 = value_at xd (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+    requires { valid ks (Cons d0 (Cons d1 (Cons e2 (Cons e3 Nil)))) }
+    ensures  { match ks with
+               | Cons b (Cons c (Cons m (Cons n Nil))) ->
+                   value_at rd (off3 (b * d1 + c) m n e2 e3)
+                   = value_at xd (off3 (b * d1 + c) (src_index m d2 sc0)
+                                      (src_index n d3 sc1) d2 d3)
+               | _ -> false
+               end }
+    = match ks with
+      | Cons b (Cons c (Cons m (Cons n Nil))) -> valid4 b c m n d0 d1 e2 e3
+      | _ -> absurd
+      end
+
+(** A rank-4 C dimension array read as a list. *)
+  let lemma ivector4 (u : iarray)
+    ensures { ivector u 4
+              = Cons (Int32.to_int u[0]) (Cons (Int32.to_int u[1])
+                  (Cons (Int32.to_int u[2]) (Cons (Int32.to_int u[3]) Nil))) }
+    = assert { slice u 0 4 = Cons (value_at u 0) (slice u 1 4) } ;
+      assert { slice u 1 4 = Cons (value_at u 1) (slice u 2 4) } ;
+      assert { slice u 2 4 = Cons (value_at u 2) (slice u 3 4) } ;
+      assert { slice u 3 4 = Cons (value_at u 3) (slice u 4 4) } ;
+      assert { slice u 4 4 = Nil } ;
+      assert { vector u 4 = slice u 0 4 } ;
+      assert { ivector u 4 = map Int32.to_int (vector u 4) }
+
+  (* ---------- source-index primitive ---------- *)
+
+(** Source index: floor(m / s) clamped into [0, d-1], in float32.
+      [E_RESIZE_FLOAT_FUNC_0010] The clamp is done before the float to int
+      conversion, so the conversion cannot overflow.
+      d <= 2^24 makes (d-1) exact in float32. *)
+  let fsrc_index (m d : int32) (s : float) : int32
+    requires { 0 <= m }
+    requires { 0 < d <= 16777216 }
+    requires { Cfloat.zero .< s }
+    ensures  { Int32.to_int result = src_index (Int32.to_int m) (Int32.to_int d) (to_real s) }
+  = let fm = float_of_int32 m in
+    let q  = fdiv32 fm s in
+    let dm1 = d - 1 in
+    let fd = float_of_int32 dm1 in
+    assert { Real.( 0.0 <= fl_int (Int32.to_int m) ) } ;
+    assert { Real.( 0.0 <= to_real q ) } ;
+    assert { to_real fd = FromInt.from_int (Int32.to_int dm1) } ;
+    if fd .<= q
+    then dm1
+    else
+      begin
+        assert { Int.( 0 <= Truncate.floor (to_real q) < Int32.to_int dm1 ) } ;
+        floor_to_int32 q
+      end
+
+end
+
+(* ============================================================
+   float32 kernel
+   ============================================================ *)
+module CTensorResize
+  use int.Int
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.std.Cfloat
+  use mach.int.Int32
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+  use tensor.layout.CFlat
+  use tensor.libvector.CIndex
+  use tensor.libtensor.CTensor
+  use OPResize
+  use ResizeIndex
+  use ResizeRange
+
+(* Same as lift_cell_g, for float32 arrays. *)
+  let lemma lift_cell (rd xd : farray) (d0 d1 d2 d3 e2 e3 : int)
+                      (sc0 sc1 : real) (ks : list int)
+    requires { forall p' m' n'. 0 <= p' < d0 * d1 -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                 value_at rd (off3 p' m' n' e2 e3)
+                 = value_at xd (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+    requires { valid ks (Cons d0 (Cons d1 (Cons e2 (Cons e3 Nil)))) }
+    ensures  { match ks with
+               | Cons b (Cons c (Cons m (Cons n Nil))) ->
+                   value_at rd (off3 (b * d1 + c) m n e2 e3)
+                   = value_at xd (off3 (b * d1 + c) (src_index m d2 sc0)
+                                      (src_index n d3 sc1) d2 d3)
+               | _ -> false
+               end }
+    = match ks with
+      | Cons b (Cons c (Cons m (Cons n Nil))) -> valid4 b c m n d0 d1 e2 e3
+      | _ -> absurd
+      end
+(* Same, for all valid indices at once. *)
+  let ghost lift_forall (rd xd : farray) (d0 d1 d2 d3 e2 e3 : int) (sc0 sc1 : real)
+    requires { forall p' m' n'. 0 <= p' < d0 * d1 -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                 value_at rd (off3 p' m' n' e2 e3)
+                 = value_at xd (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+    ensures  { forall ks. valid ks (Cons d0 (Cons d1 (Cons e2 (Cons e3 Nil)))) ->
+                 match ks with
+                 | Cons b (Cons c (Cons m (Cons n Nil))) ->
+                     value_at rd (off3 (b * d1 + c) m n e2 e3)
+                     = value_at xd (off3 (b * d1 + c) (src_index m d2 sc0)
+                                        (src_index n d3 sc1) d2 d3)
+                 | _ -> false
+                 end }
+    = ()
+
+(* For one valid index, the C tensor cell equals dresize (the spec). *)
+  let lemma resize_cell (x r : CTensor.ctensor) (sc0 sc1 : real)
+      (d0 d1 d2 d3 e2 e3 : int) (ks : list int)
+    requires { CTensor.valid_tensor x /\ CTensor.valid_tensor r }
+    requires { Real.( sc0 > 0.0 /\ sc1 > 0.0 ) }
+    requires { CTensor.tensor_dim x = Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil))) }
+    requires { CTensor.tensor_dim r = Cons d0 (Cons d1 (Cons e2 (Cons e3 Nil))) }
+    requires { CTensor.tensor_dim r = resize_dims (CTensor.tensor_dim x) sc0 sc1 }
+    requires { forall p' m' n'. 0 <= p' < d0 * d1 -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                 value_at r.t_data (off3 p' m' n' e2 e3)
+                 = value_at x.t_data
+                     (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+    requires { valid ks (CTensor.tensor_dim r) }
+    ensures  { CTensor.tensor_value r ks
+               = dresize (CTensor.tensor x) sc0 sc1 ks }
+    = lift_cell r.t_data x.t_data d0 d1 d2 d3 e2 e3 sc0 sc1 ks ;
+      match ks with
+      | Cons b (Cons c (Cons m (Cons n Nil))) ->
+          let ghost tx = CTensor.tensor x in
+          let ghost sks = Cons b (Cons c (Cons (src_index m d2 sc0)
+                                            (Cons (src_index n d3 sc1) Nil))) in
+          assert { src_coord (CTensor.tensor_dim x) ks sc0 sc1 = sks } ;
+          assert { rank4 (CTensor.tensor_dim x) } ;
+          assert { positive (CTensor.tensor_dim x) } ;
+          assert { valid ks (resize_dims (CTensor.tensor_dim x) sc0 sc1) } ;
+          src_coord_valid ks (CTensor.tensor_dim x) sc0 sc1 ;
+          assert { valid sks (CTensor.tensor_dim x) } ;
+          offset4 b c m n d0 d1 e2 e3 ;
+          offset4 b c (src_index m d2 sc0) (src_index n d3 sc1) d0 d1 d2 d3 ;
+          assert { dresize tx sc0 sc1 ks = tx.data sks } ;
+          assert { tx.data sks
+                   = value_at x.t_data (off3 (b * d1 + c) (src_index m d2 sc0)
+                                          (src_index n d3 sc1) d2 d3) } ;
+          assert { CTensor.tensor_value r ks
+                   = value_at r.t_data (off3 (b * d1 + c) m n e2 e3) }
+      | _ -> absurd
+      end
+
+(* All cells match, so the C tensor equals opresize. *)
+  let lemma resize_equal (x r : CTensor.ctensor) (sc0 sc1 : real)
+      (d0 d1 d2 d3 e2 e3 : int)
+    requires { CTensor.valid_tensor x /\ CTensor.valid_tensor r }
+    requires { Real.( sc0 > 0.0 /\ sc1 > 0.0 ) }
+    requires { positive (resize_dims (CTensor.tensor_dim x) sc0 sc1) }
+    requires { CTensor.tensor_dim x = Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil))) }
+    requires { CTensor.tensor_dim r = Cons d0 (Cons d1 (Cons e2 (Cons e3 Nil))) }
+    requires { CTensor.tensor_dim r = resize_dims (CTensor.tensor_dim x) sc0 sc1 }
+    requires { forall p' m' n'. 0 <= p' < d0 * d1 -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                 value_at r.t_data (off3 p' m' n' e2 e3)
+                 = value_at x.t_data
+                     (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+    ensures  { CTensor.tensor r == opresize (CTensor.tensor x) sc0 sc1 }
+    = let ghost tr = CTensor.tensor r in
+      let ghost ty = opresize (CTensor.tensor x) sc0 sc1 in
+      assert { tr.dims = ty.dims } ;
+      assert { tr.background = ty.background } ;
+      assert { forall ks. valid ks tr.dims -> tr.data ks = ty.data ks } ;
+      assert { tr == ty }
+
+(* Main C function (float32): writes Resize(X, scales) in r.
+         X and Y have rank 4. Scales are positive.
+         dX2 and dX3 are at most 2^24, so they are exact in float32.
+         r has the shape of Y and does not overlap X.
+         Result: r equals the abstract opresize. *)
+  let ctensor_resize (x : CTensor.ctensor) (s0 s1 : float) (r : CTensor.ctensor)
+    requires { CTensor.valid_tensor x }
+    requires { CTensor.valid_tensor r }
+    (* [R1] *)
+    requires { x.t_rank = 4 /\ r.t_rank = 4 }
+    (* [E_RESIZE_REAL_CONSTR_SCALES_0010] scales are positive *)
+    requires { Cfloat.zero .< s0 /\ Cfloat.zero .< s1 }
+    (* float32 arithmetic of the indices: dX2 and dX3 exactly representable *)
+    requires { Int32.to_int (value_at x.t_dims 2) <= 16777216 }
+    requires { Int32.to_int (value_at x.t_dims 3) <= 16777216 }
+    (* [E_RESIZE_REAL_CONSTR_SCALES_0030] non-empty output *)
+    requires { positive (resize_dims (CTensor.tensor_dim x) (to_real s0) (to_real s1)) }
+    (* [E_RESIZE_REAL_CONSTR_Y_0010] r has the shape of Y *)
+    requires { CTensor.tensor_dim r
+               = resize_dims (CTensor.tensor_dim x) (to_real s0) (to_real s1) }
+    requires { x.t_data.zone <> r.t_data.zone }
+    (* [E_RESIZE_REAL_FUNC_0020] [E_RESIZE_FLOAT_FUNC_0010] values of Y *)
+    ensures  { CTensor.tensor r
+               = opresize (CTensor.tensor x) (to_real s0) (to_real s1) }
+    =
+    let ghost sc0 = to_real s0 in
+    let ghost sc1 = to_real s1 in
+    let d0 = x.t_dims[0] in
+    let d1 = x.t_dims[1] in
+    let d2 = x.t_dims[2] in
+    let d3 = x.t_dims[3] in
+    let e2 = r.t_dims[2] in
+    let e3 = r.t_dims[3] in
+
+    (* Dimensions as lists, to link the C code to the spec. *)
+    ivector4 x.t_dims ;
+    ivector4 r.t_dims ;
+    assert { CTensor.tensor_dim x
+             = Cons (Int32.to_int d0) (Cons (Int32.to_int d1)
+                 (Cons (Int32.to_int d2) (Cons (Int32.to_int d3) Nil))) } ;
+    assert { positive (CTensor.tensor_dim x) } ;
+    assert { e2 = out_dim d2 sc0 /\ e3 = out_dim d3 sc1 } ;
+    assert { 1 <= d0 /\ 1 <= d1 /\ 1 <= d2 /\ 1 <= d3 /\ 1 <= e2 /\ 1 <= e3 } ;
+    assert { Int32.to_int d2 <= 16777216 /\ Int32.to_int d3 <= 16777216 } ;
+    assert { CTensor.tensor_dim r
+             = Cons (Int32.to_int d0) (Cons (Int32.to_int d1)
+                 (Cons (Int32.to_int e2) (Cons (Int32.to_int e3) Nil))) } ;
+  (* The sizes fit in int32. *)
+    let ghost szx = cdim_size x.t_dims x.t_rank in
+    let ghost szr = cdim_size r.t_dims r.t_rank in
+    size4 (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int d2) (Int32.to_int d3) ;
+    size4 (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int e2) (Int32.to_int e3) ;
+    assert { CTensor.tensor_size x = d0 * d1 * d2 * d3 } ;
+    assert { CTensor.tensor_size r = d0 * d1 * e2 * e3 } ;
+    prod_mono (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int d2) (Int32.to_int d3) ;
+    prod_mono (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int e2) (Int32.to_int e3) ;
+    assert { Int32.to_int szx = d0 * d1 * d2 * d3 } ;
+    assert { Int32.to_int szr = d0 * d1 * e2 * e3 } ;
+    assert { Int32.in_bounds (Int32.to_int szx) } ;
+    assert { Int32.in_bounds (Int32.to_int szr) } ;
+    assert { Int32.in_bounds (Int32.to_int d0 * Int32.to_int d1
+                              * Int32.to_int d2 * Int32.to_int d3) } ;
+    assert { Int32.in_bounds (Int32.to_int d0 * Int32.to_int d1
+                              * Int32.to_int e2 * Int32.to_int e3) } ;
+    (* All cells are inside the allocated arrays. *)
+    assert { valid_range x.t_data 0 (CTensor.tensor_size x) } ;
+    assert { valid_range r.t_data 0 (CTensor.tensor_size r) } ;
+    range_cells x.t_data (CTensor.tensor_size x) ;
+    range_cells r.t_data (CTensor.tensor_size r) ;
+
+(* Three loops: plane p, output row m, output column n.
+       Invariant: every cell already written is a copy of the right source cell. *)
+    let np = d0 * d1 in
+    for p = 0 to np - 1 do
+      invariant { forall p' m' n'. 0 <= p' < p -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+        value_at r.t_data (off3 p' m' n' e2 e3)
+        = value_at x.t_data (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+      for m = 0 to e2 - 1 do
+        invariant { forall p' m' n'. 0 <= p' < p -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+          value_at r.t_data (off3 p' m' n' e2 e3)
+          = value_at x.t_data (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+        invariant { forall m' n'. 0 <= m' < m -> 0 <= n' < e3 ->
+          value_at r.t_data (off3 p m' n' e2 e3)
+          = value_at x.t_data (off3 p (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+        (* Source row for output row m. *)
+        let im = fsrc_index m d2 s0 in
+        src_index_range (Int32.to_int m) (Int32.to_int d2) sc0 ;
+        for n = 0 to e3 - 1 do
+          invariant { forall p' m' n'. 0 <= p' < p -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+            value_at r.t_data (off3 p' m' n' e2 e3)
+            = value_at x.t_data (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+          invariant { forall m' n'. 0 <= m' < m -> 0 <= n' < e3 ->
+            value_at r.t_data (off3 p m' n' e2 e3)
+            = value_at x.t_data (off3 p (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+          invariant { forall n'. 0 <= n' < n ->
+            value_at r.t_data (off3 p m n' e2 e3)
+            = value_at x.t_data (off3 p (src_index m d2 sc0) (src_index n' d3 sc1) d2 d3) }
+          (* Source column for output column n. *)
+          let jn = fsrc_index n d3 s1 in
+          src_index_range (Int32.to_int n) (Int32.to_int d3) sc1 ;
+          (* Both offsets are in range and fit in int32. *)
+          off3_range (Int32.to_int p) (Int32.to_int m) (Int32.to_int n)
+                     (Int32.to_int d0 * Int32.to_int d1)
+                     (Int32.to_int e2) (Int32.to_int e3) ;
+          off3_range (Int32.to_int p) (Int32.to_int im) (Int32.to_int jn)
+                     (Int32.to_int d0 * Int32.to_int d1)
+                     (Int32.to_int d2) (Int32.to_int d3) ;
+          off3_fits  (Int32.to_int p) (Int32.to_int m) (Int32.to_int n)
+                     (Int32.to_int d0 * Int32.to_int d1)
+                     (Int32.to_int e2) (Int32.to_int e3) ;
+          off3_fits  (Int32.to_int p) (Int32.to_int im) (Int32.to_int jn)
+                     (Int32.to_int d0 * Int32.to_int d1)
+                     (Int32.to_int d2) (Int32.to_int d3) ;
+          (* The new cell differs from all cells already written, so they keep the invariant. *)
+          assert { forall p' m' n'. 0 <= p' < p -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                     off3 p m n e2 e3 <> off3 p' m' n' e2 e3 } ;
+          assert { forall m' n'. 0 <= m' < m -> 0 <= n' < e3 ->
+                     off3 p m n e2 e3 <> off3 p m' n' e2 e3 } ;
+          assert { forall n'. 0 <= n' < n ->
+                     off3 p m n e2 e3 <> off3 p m n' e2 e3 } ;
+         (* Output offset iw = off3 p m n, computed step by step. *)
+          let t1 = p * e2 in
+          let t2 = t1 + m in
+          mul_eq_l (Int32.to_int t2)
+                   (Int32.to_int p * Int32.to_int e2 + Int32.to_int m)
+                   (Int32.to_int e3) ;
+          let t3 = t2 * e3 in
+          let iw = t3 + n in
+          off3_step (Int32.to_int p) (Int32.to_int m) (Int32.to_int n)
+                    (Int32.to_int e2) (Int32.to_int e3)
+                    (Int32.to_int t1) (Int32.to_int t2)
+                    (Int32.to_int t3) (Int32.to_int iw) ;
+          assert { iw = off3 p m n e2 e3 } ;
+          (* Source offset ir = off3 p im jn. *)
+          let u1 = p * d2 in
+          let u2 = u1 + im in
+          mul_eq_l (Int32.to_int u2)
+                   (Int32.to_int p * Int32.to_int d2 + Int32.to_int im)
+                   (Int32.to_int d3) ;
+          let u3 = u2 * d3 in
+          let ir = u3 + jn in
+          off3_step (Int32.to_int p) (Int32.to_int im) (Int32.to_int jn)
+                    (Int32.to_int d2) (Int32.to_int d3)
+                    (Int32.to_int u1) (Int32.to_int u2)
+                    (Int32.to_int u3) (Int32.to_int ir) ;
+          assert { ir = off3 p im jn d2 d3 } ;
+          assert { value_at x.t_data ir
+                   = value_at x.t_data
+                       (off3 p (src_index m d2 sc0) (src_index n d3 sc1) d2 d3) } ;
+          assert { 0 <= Int32.to_int iw < CTensor.tensor_size r } ;
+          assert { 0 <= Int32.to_int ir < CTensor.tensor_size x } ;
+          (* Copy one element. *)
+          r.t_data[iw] <- x.t_data[ir]
+        done
+      done
+    done ;
+
+    (* Lift the flat property to the spec. *)
+    assert { Int32.to_int np = Int32.to_int d0 * Int32.to_int d1 } ;
+    assert { forall p' m' n'.
+               0 <= p' < Int32.to_int d0 * Int32.to_int d1 ->
+               0 <= m' < e2 -> 0 <= n' < e3 ->
+               value_at r.t_data (off3 p' m' n' e2 e3)
+               = value_at x.t_data
+                   (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) } ;
+    resize_equal x r sc0 sc1
+      (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int d2) (Int32.to_int d3)
+      (Int32.to_int e2) (Int32.to_int e3)
+
+end
+
+
+(* ============================================================
+   uint8 kernel — same body, CTensorUInt8 instead of CTensor
+   (values are copied: no arithmetic on the data, E_RESIZE_INT_FUNC_0010)
+   ============================================================ *)
+module CTensorResizeUInt8
+  use int.Int
+  use tensor.std.List
+  use tensor.std.Clib
+  use tensor.std.Cfloat
+  use mach.int.Int32
+  use tensor.tensor.Range
+  use tensor.tensor.Tensor
+  use tensor.layout.CFlat
+  use tensor.libvector.CIndex
+  use tensorint.libtensor_int.CTensorUInt8
+  use OPResize
+  use ResizeIndex
+  use ResizeRange
+
+ (* For one valid index, the C tensor cell equals dresize (the spec). *)
+    let lemma resize_cell_u8 (src dst : CTensorUInt8.ctensor_ui8) (sc0 sc1 : real)
+      (d0 d1 d2 d3 e2 e3 : int) (ks : list int)
+    requires { CTensorUInt8.valid_tensor src /\ CTensorUInt8.valid_tensor dst }
+    requires { Real.( sc0 > 0.0 /\ sc1 > 0.0 ) }
+    requires { CTensorUInt8.tensor_dim src = Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil))) }
+    requires { CTensorUInt8.tensor_dim dst = Cons d0 (Cons d1 (Cons e2 (Cons e3 Nil))) }
+    requires { CTensorUInt8.tensor_dim dst
+               = resize_dims (CTensorUInt8.tensor_dim src) sc0 sc1 }
+    requires { forall p' m' n'. 0 <= p' < d0 * d1 -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                 value_at dst.t_data (off3 p' m' n' e2 e3)
+                 = value_at src.t_data
+                     (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+    requires { valid ks (CTensorUInt8.tensor_dim dst) }
+    ensures  { CTensorUInt8.tensor_value dst ks
+               = dresize (CTensorUInt8.tensor src) sc0 sc1 ks }
+    = lift_cell_g dst.t_data src.t_data d0 d1 d2 d3 e2 e3 sc0 sc1 ks ;
+      match ks with
+      | Cons b (Cons c (Cons m (Cons n Nil))) ->
+          let ghost tx = CTensorUInt8.tensor src in
+          let ghost sks = Cons b (Cons c (Cons (src_index m d2 sc0)
+                                            (Cons (src_index n d3 sc1) Nil))) in
+          assert { src_coord (CTensorUInt8.tensor_dim src) ks sc0 sc1 = sks } ;
+          assert { rank4 (CTensorUInt8.tensor_dim src) } ;
+          assert { positive (CTensorUInt8.tensor_dim src) } ;
+          assert { valid ks (resize_dims (CTensorUInt8.tensor_dim src) sc0 sc1) } ;
+          src_coord_valid ks (CTensorUInt8.tensor_dim src) sc0 sc1 ;
+          assert { valid sks (CTensorUInt8.tensor_dim src) } ;
+          offset4 b c m n d0 d1 e2 e3 ;
+          offset4 b c (src_index m d2 sc0) (src_index n d3 sc1) d0 d1 d2 d3 ;
+          assert { dresize tx sc0 sc1 ks = tx.data sks } ;
+          assert { tx.data sks
+                   = CTensorUInt8.to_int (value_at src.t_data (off3 (b * d1 + c) (src_index m d2 sc0)
+                                            (src_index n d3 sc1) d2 d3)) } ;
+          assert { CTensorUInt8.tensor_value dst ks
+                   = CTensorUInt8.to_int (value_at dst.t_data (off3 (b * d1 + c) m n e2 e3)) }
+      | _ -> absurd
+      end
+
+  (* All cells match, so the C tensor equals opresize. *)
+  let lemma resize_equal_u8 (src dst : CTensorUInt8.ctensor_ui8) (sc0 sc1 : real)
+      (d0 d1 d2 d3 e2 e3 : int)
+    requires { CTensorUInt8.valid_tensor src /\ CTensorUInt8.valid_tensor dst }
+    requires { Real.( sc0 > 0.0 /\ sc1 > 0.0 ) }
+    requires { positive (resize_dims (CTensorUInt8.tensor_dim src) sc0 sc1) }
+    requires { CTensorUInt8.tensor_dim src = Cons d0 (Cons d1 (Cons d2 (Cons d3 Nil))) }
+    requires { CTensorUInt8.tensor_dim dst = Cons d0 (Cons d1 (Cons e2 (Cons e3 Nil))) }
+    requires { CTensorUInt8.tensor_dim dst
+               = resize_dims (CTensorUInt8.tensor_dim src) sc0 sc1 }
+    requires { forall p' m' n'. 0 <= p' < d0 * d1 -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                 value_at dst.t_data (off3 p' m' n' e2 e3)
+                 = value_at src.t_data
+                     (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+    ensures  { CTensorUInt8.tensor dst == opresize (CTensorUInt8.tensor src) sc0 sc1 }
+    = let ghost tr = CTensorUInt8.tensor dst in
+      let ghost ty = opresize (CTensorUInt8.tensor src) sc0 sc1 in
+      assert { tr.dims = ty.dims } ;
+      assert { tr.background = ty.background } ;
+      assert { forall ks. valid ks tr.dims -> tr.data ks = ty.data ks } ;
+      assert { tr == ty }
+
+    (* Main C function (uint8): same as the float32 one.
+       Values are only copied, with no arithmetic. *)
+    let ctensor_resize_ui8 (x : CTensorUInt8.ctensor_ui8) (s0 s1 : float)
+                         (r : CTensorUInt8.ctensor_ui8)
+    requires { CTensorUInt8.valid_tensor x }
+    requires { CTensorUInt8.valid_tensor r }
+    (* [R1] *)
+    requires { x.t_rank = 4 /\ r.t_rank = 4 }
+    (* [E_RESIZE_REAL_CONSTR_SCALES_0010] scales are positive *)
+    requires { Cfloat.zero .< s0 /\ Cfloat.zero .< s1 }
+    requires { Int32.to_int (value_at x.t_dims 2) <= 16777216 }
+    requires { Int32.to_int (value_at x.t_dims 3) <= 16777216 }
+    (* [E_RESIZE_REAL_CONSTR_SCALES_0030] non-empty output *)
+    requires { positive (resize_dims (CTensorUInt8.tensor_dim x)
+                                     (to_real s0) (to_real s1)) }
+    (* [E_RESIZE_REAL_CONSTR_Y_0010] r has the shape of Y *)
+    requires { CTensorUInt8.tensor_dim r
+               = resize_dims (CTensorUInt8.tensor_dim x) (to_real s0) (to_real s1) }
+    requires { x.t_data.zone <> r.t_data.zone }
+    (* [E_RESIZE_INT_FUNC_0010] [E_RESIZE_REAL_FUNC_0020] values of Y *)
+    ensures  { CTensorUInt8.tensor r
+               = opresize (CTensorUInt8.tensor x) (to_real s0) (to_real s1) }
+    =
+    let ghost sc0 = to_real s0 in
+    let ghost sc1 = to_real s1 in
+    (* Read the dimensions. *)
+    let d0 = x.t_dims[0] in
+    let d1 = x.t_dims[1] in
+    let d2 = x.t_dims[2] in
+    let d3 = x.t_dims[3] in
+    let e2 = r.t_dims[2] in
+    let e3 = r.t_dims[3] in
+
+    (* Dimensions as lists, to link the C code to the spec. *)
+    ivector4 x.t_dims ;
+    ivector4 r.t_dims ;
+    assert { CTensorUInt8.tensor_dim x
+             = Cons (Int32.to_int d0) (Cons (Int32.to_int d1)
+                 (Cons (Int32.to_int d2) (Cons (Int32.to_int d3) Nil))) } ;
+    assert { positive (CTensorUInt8.tensor_dim x) } ;
+    assert { e2 = out_dim d2 sc0 /\ e3 = out_dim d3 sc1 } ;
+    assert { 1 <= d0 /\ 1 <= d1 /\ 1 <= d2 /\ 1 <= d3 /\ 1 <= e2 /\ 1 <= e3 } ;
+    assert { Int32.to_int d2 <= 16777216 /\ Int32.to_int d3 <= 16777216 } ;
+    assert { CTensorUInt8.tensor_dim r
+             = Cons (Int32.to_int d0) (Cons (Int32.to_int d1)
+                 (Cons (Int32.to_int e2) (Cons (Int32.to_int e3) Nil))) } ;
+
+    (* The sizes fit in int32. *)
+    let ghost szx = cdim_size x.t_dims x.t_rank in
+    let ghost szr = cdim_size r.t_dims r.t_rank in
+    size4 (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int d2) (Int32.to_int d3) ;
+    size4 (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int e2) (Int32.to_int e3) ;
+    assert { CTensorUInt8.tensor_size x = d0 * d1 * d2 * d3 } ;
+    assert { CTensorUInt8.tensor_size r = d0 * d1 * e2 * e3 } ;
+    prod_mono (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int d2) (Int32.to_int d3) ;
+    prod_mono (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int e2) (Int32.to_int e3) ;
+    assert { Int32.to_int szx = d0 * d1 * d2 * d3 } ;
+    assert { Int32.to_int szr = d0 * d1 * e2 * e3 } ;
+    assert { Int32.in_bounds (Int32.to_int szx) } ;
+    assert { Int32.in_bounds (Int32.to_int szr) } ;
+    assert { Int32.in_bounds (Int32.to_int d0 * Int32.to_int d1
+                              * Int32.to_int d2 * Int32.to_int d3) } ;
+    assert { Int32.in_bounds (Int32.to_int d0 * Int32.to_int d1
+                              * Int32.to_int e2 * Int32.to_int e3) } ;
+    (* All cells are inside the allocated arrays. *)
+    assert { valid_range x.t_data 0 (CTensorUInt8.tensor_size x) } ;
+    assert { valid_range r.t_data 0 (CTensorUInt8.tensor_size r) } ;
+    range_cells x.t_data (CTensorUInt8.tensor_size x) ;
+    range_cells r.t_data (CTensorUInt8.tensor_size r) ;
+
+    (* Three loops: plane p, output row m, output column n.
+       Invariant: every cell already written is a copy of the right source cell. *)
+    let np = d0 * d1 in
+    for p = 0 to np - 1 do
+      invariant { forall p' m' n'. 0 <= p' < p -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+        value_at r.t_data (off3 p' m' n' e2 e3)
+        = value_at x.t_data (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+      for m = 0 to e2 - 1 do
+        invariant { forall p' m' n'. 0 <= p' < p -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+          value_at r.t_data (off3 p' m' n' e2 e3)
+          = value_at x.t_data (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+        invariant { forall m' n'. 0 <= m' < m -> 0 <= n' < e3 ->
+          value_at r.t_data (off3 p m' n' e2 e3)
+          = value_at x.t_data (off3 p (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+        (* Source row for output row m. *)
+        let im = fsrc_index m d2 s0 in
+        src_index_range (Int32.to_int m) (Int32.to_int d2) sc0 ;
+        for n = 0 to e3 - 1 do
+          invariant { forall p' m' n'. 0 <= p' < p -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+            value_at r.t_data (off3 p' m' n' e2 e3)
+            = value_at x.t_data (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+          invariant { forall m' n'. 0 <= m' < m -> 0 <= n' < e3 ->
+            value_at r.t_data (off3 p m' n' e2 e3)
+            = value_at x.t_data (off3 p (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) }
+          invariant { forall n'. 0 <= n' < n ->
+            value_at r.t_data (off3 p m n' e2 e3)
+            = value_at x.t_data (off3 p (src_index m d2 sc0) (src_index n' d3 sc1) d2 d3) }
+          (* Source column for output column n. *)
+          let jn = fsrc_index n d3 s1 in
+          src_index_range (Int32.to_int n) (Int32.to_int d3) sc1 ;
+          (* Both offsets are in range and fit in int32. *)
+          off3_range (Int32.to_int p) (Int32.to_int m) (Int32.to_int n)
+                     (Int32.to_int d0 * Int32.to_int d1)
+                     (Int32.to_int e2) (Int32.to_int e3) ;
+          off3_range (Int32.to_int p) (Int32.to_int im) (Int32.to_int jn)
+                     (Int32.to_int d0 * Int32.to_int d1)
+                     (Int32.to_int d2) (Int32.to_int d3) ;
+          off3_fits  (Int32.to_int p) (Int32.to_int m) (Int32.to_int n)
+                     (Int32.to_int d0 * Int32.to_int d1)
+                     (Int32.to_int e2) (Int32.to_int e3) ;
+          off3_fits  (Int32.to_int p) (Int32.to_int im) (Int32.to_int jn)
+                     (Int32.to_int d0 * Int32.to_int d1)
+                     (Int32.to_int d2) (Int32.to_int d3) ;
+          (* The new cell differs from all cells already written, so they keep the invariant. *)
+          assert { forall p' m' n'. 0 <= p' < p -> 0 <= m' < e2 -> 0 <= n' < e3 ->
+                     off3 p m n e2 e3 <> off3 p' m' n' e2 e3 } ;
+          assert { forall m' n'. 0 <= m' < m -> 0 <= n' < e3 ->
+                     off3 p m n e2 e3 <> off3 p m' n' e2 e3 } ;
+          assert { forall n'. 0 <= n' < n ->
+                     off3 p m n e2 e3 <> off3 p m n' e2 e3 } ;
+          (* Output offset iw = off3 p m n, computed step by step. *)
+          let t1 = p * e2 in
+          let t2 = t1 + m in
+          mul_eq_l (Int32.to_int t2)
+                   (Int32.to_int p * Int32.to_int e2 + Int32.to_int m)
+                   (Int32.to_int e3) ;
+          let t3 = t2 * e3 in
+          let iw = t3 + n in
+          off3_step (Int32.to_int p) (Int32.to_int m) (Int32.to_int n)
+                    (Int32.to_int e2) (Int32.to_int e3)
+                    (Int32.to_int t1) (Int32.to_int t2)
+                    (Int32.to_int t3) (Int32.to_int iw) ;
+          assert { iw = off3 p m n e2 e3 } ;
+          (* Source offset ir = off3 p im jn. *)
+          let u1 = p * d2 in
+          let u2 = u1 + im in
+          mul_eq_l (Int32.to_int u2)
+                   (Int32.to_int p * Int32.to_int d2 + Int32.to_int im)
+                   (Int32.to_int d3) ;
+          let u3 = u2 * d3 in
+          let ir = u3 + jn in
+          off3_step (Int32.to_int p) (Int32.to_int im) (Int32.to_int jn)
+                    (Int32.to_int d2) (Int32.to_int d3)
+                    (Int32.to_int u1) (Int32.to_int u2)
+                    (Int32.to_int u3) (Int32.to_int ir) ;
+          assert { ir = off3 p im jn d2 d3 } ;
+          assert { value_at x.t_data ir
+                   = value_at x.t_data
+                       (off3 p (src_index m d2 sc0) (src_index n d3 sc1) d2 d3) } ;
+          assert { 0 <= Int32.to_int iw < CTensorUInt8.tensor_size r } ;
+          assert { 0 <= Int32.to_int ir < CTensorUInt8.tensor_size x } ;
+          (* Copy one element. *)
+          r.t_data[iw] <- x.t_data[ir]
+        done
+      done
+    done ;
+
+    (* Lift the flat property to the spec. *)
+    assert { Int32.to_int np = Int32.to_int d0 * Int32.to_int d1 } ;
+    assert { forall p' m' n'.
+               0 <= p' < Int32.to_int d0 * Int32.to_int d1 ->
+               0 <= m' < e2 -> 0 <= n' < e3 ->
+               value_at r.t_data (off3 p' m' n' e2 e3)
+               = value_at x.t_data
+                   (off3 p' (src_index m' d2 sc0) (src_index n' d3 sc1) d2 d3) } ;
+    resize_equal_u8 x r sc0 sc1
+      (Int32.to_int d0) (Int32.to_int d1) (Int32.to_int d2) (Int32.to_int d3)
+      (Int32.to_int e2) (Int32.to_int e3)
+
+end

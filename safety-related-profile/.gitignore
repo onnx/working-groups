@@ -1,0 +1,5 @@
+# Build and tool artefacts that should not be committed
+*.o
+*.bak
+*.pyc
+__pycache__/
